@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Potato Notes
+GenericName=Notes
+Comment=Write and edit notes
+Exec=gnome-text-editor --new-window
+Terminal=false
+Type=Application
+Icon=org.gnome.TextEditor
+Categories=Office;Utility;
+StartupNotify=true
