@@ -1,10 +1,12 @@
 [Desktop Entry]
-Name=PotatoPtimizer
-GenericName=System Optimizer
-Comment=Safe cleanup and system information
-Exec=potato-optimizer
-Terminal=false
+Version=1.0
 Type=Application
+Name=potatoPtimzer
+GenericName=System Monitor and Tuning
+Comment=Monitor system resources and manage safe power settings
+Exec=/usr/local/bin/potato-optimizer
 Icon=utilities-system-monitor
-Categories=System;Utility;
+Terminal=false
+Categories=System;Monitor;
 StartupNotify=true
+

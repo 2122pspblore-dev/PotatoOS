@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Wine Configuration
+Comment=Configure Windows application compatibility
+Exec=winecfg
+Icon=wine
+Terminal=false
+Categories=System;Settings;
+

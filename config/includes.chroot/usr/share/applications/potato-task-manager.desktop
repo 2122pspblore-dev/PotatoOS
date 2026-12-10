@@ -2,9 +2,10 @@
 Name=Potato Task Manager
 GenericName=System Monitor
 Comment=View running processes and system resources
-Exec=gnome-system-monitor
+Exec=xfce4-taskmanager
 Terminal=false
 Type=Application
 Icon=utilities-system-monitor
 Categories=System;Monitor;
 StartupNotify=true
+

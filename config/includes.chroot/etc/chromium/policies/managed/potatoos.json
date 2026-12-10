@@ -1,0 +1,18 @@
+{
+  "BrowserSignin": 0,
+  "BookmarkBarEnabled": true,
+  "DefaultSearchProviderEnabled": true,
+  "DefaultSearchProviderName": "DuckDuckGo",
+  "DefaultSearchProviderSearchURL": "https://duckduckgo.com/?q={searchTerms}",
+  "HomepageLocation": "file:///usr/share/potatoos/start.html",
+  "HomepageIsNewTabPage": false,
+  "ShowHomeButton": true,
+  "PasswordManagerEnabled": true,
+  "SafeBrowsingProtectionLevel": 1,
+  "ManagedBookmarks": [
+    { "name": "DuckDuckGo", "url": "https://duckduckgo.com/" },
+    { "name": "Chromium Privacy Settings", "url": "chrome://settings/privacy" },
+    { "name": "Downloads", "url": "chrome://downloads/" }
+  ]
+}
+

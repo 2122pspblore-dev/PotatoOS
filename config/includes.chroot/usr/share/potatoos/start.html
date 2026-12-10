@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>PotatoOS Start</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #111318; color: #f4f5f7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    main { width: min(760px, 100%); }
+    .brand { color: #c7ed54; letter-spacing: .12em; font-size: .85rem; font-weight: 700; text-transform: uppercase; }
+    h1 { margin: .45rem 0; font-size: clamp(2.4rem, 8vw, 4.7rem); letter-spacing: -.055em; }
+    p { color: #a9afbd; font-size: 1.05rem; }
+    form { display: flex; gap: 10px; margin: 32px 0; }
+    input { min-width: 0; flex: 1; padding: 15px 17px; border: 1px solid #383e4a; border-radius: 12px; background: #1b1f28; color: inherit; font: inherit; }
+    button { padding: 0 20px; border: 0; border-radius: 12px; background: #c7ed54; color: #16180f; font: inherit; font-weight: 700; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    a { color: inherit; text-decoration: none; }
+    .tile { min-height: 95px; padding: 18px; border: 1px solid #292e39; border-radius: 14px; background: #1b1f28; transition: border-color .15s, transform .15s; }
+    .tile:hover { border-color: #c7ed54; transform: translateY(-2px); }
+    .tile strong { display: block; margin-bottom: 7px; }
+    .tile span { color: #a9afbd; font-size: .9rem; }
+    footer { margin-top: 28px; color: #747b8a; font-size: .82rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">PotatoOS · Chromium</div>
+    <h1>A fresh start.</h1>
+    <p>Search the web, jump to your browser tools, or get back to your desktop.</p>
+    <form action="https://duckduckgo.com/" method="get">
+      <input name="q" type="search" placeholder="Search the web" aria-label="Search the web" autofocus>
+      <button type="submit">Search</button>
+    </form>
+    <section class="grid" aria-label="Browser shortcuts">
+      <a class="tile" href="chrome://settings/privacy"><strong>Privacy</strong><span>Review site permissions and privacy settings</span></a>
+      <a class="tile" href="chrome://downloads/"><strong>Downloads</strong><span>Open recent files and transfers</span></a>
+      <a class="tile" href="chrome://extensions/"><strong>Extensions</strong><span>Manage browser add-ons</span></a>
+      <a class="tile" href="https://www.libreoffice.org/"><strong>LibreOffice</strong><span>Writer, Calc, and Impress are installed</span></a>
+    </section>
+    <footer>Built on Debian 13 · Powered by Chromium</footer>
+  </main>
+</body>
+</html>
+

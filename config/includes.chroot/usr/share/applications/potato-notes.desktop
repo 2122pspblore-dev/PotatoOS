@@ -2,9 +2,10 @@
 Name=Potato Notes
 GenericName=Notes
 Comment=Write and edit notes
-Exec=gnome-text-editor --new-window
+Exec=mousepad
 Terminal=false
 Type=Application
-Icon=org.gnome.TextEditor
+Icon=accessories-text-editor
 Categories=Office;Utility;
 StartupNotify=true
+

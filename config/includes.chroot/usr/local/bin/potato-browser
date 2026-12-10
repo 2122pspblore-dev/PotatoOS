@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+if [ "$#" -eq 0 ]; then
+  exec /usr/bin/chromium --class=PotatoChromium file:///usr/share/potatoos/start.html
+fi
+exec /usr/bin/chromium --class=PotatoChromium "$@"
+
