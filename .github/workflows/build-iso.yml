@@ -108,6 +108,26 @@ jobs:
                           "Could not separate installer kernel packages. Found: "
                           + repr(candidates)
                       )
+              if path.name == "lb_binary_syslinux":
+                  lines = patched.splitlines()
+                  check_index = next(
+                      (index for index, line in enumerate(lines)
+                       if "Check_package" in line and "syslinux-common" in line),
+                      None,
+                  )
+                  if check_index is None:
+                      candidates = [line.strip() for line in lines
+                                    if "Check_package" in line and "syslinux" in line]
+                      raise SystemExit(
+                          "Could not locate the Syslinux package checks. Found: "
+                          + repr(candidates)
+                      )
+                  indent = lines[check_index][:len(lines[check_index]) - len(lines[check_index].lstrip())]
+                  lines.insert(check_index + 1, indent + "Check_package chroot/usr/lib/ISOLINUX/isolinux.bin isolinux")
+                  lines.insert(check_index + 2, indent + "Check_package chroot/usr/lib/syslinux/modules/bios/vesamenu.c32 syslinux-common")
+                  patched = "\n".join(lines) + ("\n" if source.endswith("\n") else "")
+                  if "Check_package chroot/usr/lib/ISOLINUX/isolinux.bin isolinux" not in patched:
+                      raise SystemExit("Failed to add the Debian 13 ISOLINUX build dependency.")
               if patched != source:
                   path.write_text(patched)
                   changed.append(path.name)
