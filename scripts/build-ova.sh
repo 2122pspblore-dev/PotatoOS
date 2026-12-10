@@ -104,7 +104,7 @@ qemu-system-x86_64 \
   -m 4096 -smp 4 \
   -drive "file=$DISK_IMAGE,if=virtio,format=qcow2" \
   -drive "file=$SEED_IMAGE,if=virtio,format=raw,readonly=on" \
-  -netdev "user,id=net0,hostfwd=127.0.0.1:$SSH_PORT-:22" \
+  -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$SSH_PORT-:22" \
   -device virtio-net-pci,netdev=net0 \
   -display none -serial "file:$SERIAL_LOG" -monitor none -no-reboot \
   >"$WORK/qemu.log" 2>&1 &
