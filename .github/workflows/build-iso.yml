@@ -30,14 +30,31 @@ jobs:
           sudo python3 - <<'PY'
           from pathlib import Path
 
-          path = Path("/usr/lib/live/build/lb_chroot_linux-image")
-          source = path.read_text()
-          old = '/dists/${LB_PARENT_DISTRIBUTION}/Contents-${LB_ARCHITECTURES}.gz'
-          new = '/dists/${LB_PARENT_DISTRIBUTION}/main/Contents-${LB_ARCHITECTURES}.gz'
-          if old not in source:
-              raise SystemExit("Expected Ubuntu live-build Contents URL was not found; refusing an unsafe patch.")
-          path.write_text(source.replace(old, new))
-          print("Patched live-build to use Debian's component-scoped Contents index.")
+          root = Path("/usr/lib/live/build")
+          substitutions = (
+              (
+                  '/dists/${LB_PARENT_DISTRIBUTION}/Contents-',
+                  '/dists/${LB_PARENT_DISTRIBUTION}/main/Contents-',
+              ),
+              (
+                  '/dists/${LB_DISTRIBUTION}/Contents-',
+                  '/dists/${LB_DISTRIBUTION}/main/Contents-',
+              ),
+          )
+          changed = []
+          for path in root.glob("lb_*"):
+              if not path.is_file():
+                  continue
+              source = path.read_text()
+              patched = source
+              for old, new in substitutions:
+                  patched = patched.replace(old, new)
+              if patched != source:
+                  path.write_text(patched)
+                  changed.append(path.name)
+          if not changed:
+              raise SystemExit("No Ubuntu live-build Contents URLs were patched; refusing to continue.")
+          print("Patched Debian component-scoped Contents URLs in: " + ", ".join(changed))
           PY
 
       - name: Build ISO
@@ -50,3 +67,4 @@ jobs:
           path: build/PotatoOS-amd64.iso
           if-no-files-found: error
           retention-days: 14
+
