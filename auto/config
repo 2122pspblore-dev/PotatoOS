@@ -13,6 +13,7 @@ lb config noauto \
   --debian-installer-gui true \
   --apt-recommends true \
   --security false \
+  --initsystem systemd \
   --iso-application "PotatoOS" \
   --iso-volume "POTATOOS" \
   --bootappend-live "boot=live components username=potatoos hostname=potatoos"
