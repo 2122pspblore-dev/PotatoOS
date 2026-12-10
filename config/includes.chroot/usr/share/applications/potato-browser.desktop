@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Potato Browser
+GenericName=Web Browser
+Comment=Browse the web with PotatoOS
+Exec=chromium %U
+Terminal=false
+Type=Application
+Icon=chromium
+Categories=Network;WebBrowser;
+StartupNotify=true
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
