@@ -25,7 +25,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y live-build debootstrap squashfs-tools xorriso             isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin
 
-      - name: Patch Ubuntu live-build for Debian Trixie Contents index
+      - name: Patch Ubuntu live-build for Debian Trixie
         run: |
           sudo python3 - <<'PY'
           from pathlib import Path
@@ -39,6 +39,14 @@ jobs:
               (
                   '/dists/${LB_DISTRIBUTION}/Contents-',
                   '/dists/${LB_DISTRIBUTION}/main/Contents-',
+              ),
+              (
+                  'DI_REQ_PACKAGES="lilo grub"',
+                  'DI_REQ_PACKAGES="grub-pc grub-efi-amd64"',
+              ),
+              (
+                  'linux-image-2.6-amd64',
+                  'linux-image-amd64',
               ),
           )
           changed = []
