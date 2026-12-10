@@ -142,7 +142,7 @@ qemu-img check "$DISK_IMAGE"
 CAPACITY="$(qemu-img info --output=json "$DISK_IMAGE" | python3 -c 'import json,sys; print(json.load(sys.stdin)["virtual-size"])')"
 VMDK="$WORK/PotatoOS-disk1.vmdk"
 qemu-img convert -p -f qcow2 -O vmdk -o subformat=streamOptimized "$DISK_IMAGE" "$VMDK"
-python3 "$ROOT/build/write-ovf.py" --disk "$VMDK" --capacity-bytes "$CAPACITY" --output "$WORK/PotatoOS.ovf"
+python3 "$ROOT/scripts/write-ovf.py" --disk "$VMDK" --capacity-bytes "$CAPACITY" --output "$WORK/PotatoOS.ovf"
 (cd "$WORK" && tar -cf "$OVA" PotatoOS.ovf PotatoOS-disk1.vmdk)
 
 echo "PotatoOS appliance built: $OVA"
