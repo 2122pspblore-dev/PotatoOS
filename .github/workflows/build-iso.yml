@@ -91,8 +91,8 @@ jobs:
                           "Could not separate installer package downloads. Found: "
                           + repr(candidates)
                       )
-                  patched = "\\n".join(rewritten) + ("\\n" if source.endswith("\\n") else "")
-                  package_pattern = re.compile(r"""(?m)^(\\s*DI_PACKAGES=)(["'])([^"']*)\\2""")
+                  patched = "\n".join(rewritten) + ("\n" if source.endswith("\n") else "")
+                  package_pattern = re.compile(r"""(?m)^(\s*DI_PACKAGES=)(["'])([^"']*)\2""")
 
                   def separate_kernel_packages(match):
                       value = match.group(3)
