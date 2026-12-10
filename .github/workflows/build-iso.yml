@@ -25,6 +25,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y live-build debootstrap squashfs-tools xorriso             isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin
 
+      - name: Patch Ubuntu live-build for Debian Trixie Contents index
+        run: |
+          sudo python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("/usr/lib/live/build/lb_chroot_linux-image")
+          source = path.read_text()
+          old = '/dists/${LB_PARENT_DISTRIBUTION}/Contents-${LB_ARCHITECTURES}.gz'
+          new = '/dists/${LB_PARENT_DISTRIBUTION}/main/Contents-${LB_ARCHITECTURES}.gz'
+          if old not in source:
+              raise SystemExit("Expected Ubuntu live-build Contents URL was not found; refusing an unsafe patch.")
+          path.write_text(source.replace(old, new))
+          print("Patched live-build to use Debian's component-scoped Contents index.")
+          PY
+
       - name: Build ISO
         run: sudo bash scripts/build-iso.sh
 
