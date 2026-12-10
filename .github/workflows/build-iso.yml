@@ -45,14 +45,6 @@ jobs:
                   'linux-image-2.6-amd64',
                   'linux-image-amd64',
               ),
-              (
-                  'DI_PACKAGES="${DI_REQ_PACKAGES} linux-image-amd64"',
-                  'DI_PACKAGES="linux-image-amd64"',
-              ),
-              (
-                  'Chroot chroot ${_LB_APT_COMMAND} install ${DI_REQ_PACKAGES}',
-                  'for _PACKAGE in ${DI_REQ_PACKAGES}; do Chroot chroot ${_LB_APT_COMMAND} install ${_PACKAGE}; done',
-              ),
           )
           changed = []
           for path in root.glob("lb_*"):
@@ -80,13 +72,42 @@ jobs:
                           "Found: " + repr(legacy)
                       )
               if path.name == "lb_binary_debian-installer":
-                  old_install = 'Chroot chroot ${_LB_APT_COMMAND} install ${DI_REQ_PACKAGES}'
-                  new_install = 'for _PACKAGE in ${DI_REQ_PACKAGES}; do Chroot chroot ${_LB_APT_COMMAND} install ${_PACKAGE}; done'
-                  if old_install in patched or new_install not in patched:
-                      raise SystemExit("Failed to patch the conflicting installer package download loop.")
-                  legacy_packages = 'DI_PACKAGES="${DI_REQ_PACKAGES} linux-image-amd64"'
-                  if legacy_packages in patched:
-                      raise SystemExit("Installer kernel package list still contains conflicting bootloaders.")
+                  lines = patched.splitlines()
+                  rewritten = []
+                  loop_count = 0
+                  for line in lines:
+                      if "Chroot" in line and "install" in line and "${DI_REQ_PACKAGES}" in line:
+                          indent = line[:len(line) - len(line.lstrip())]
+                          rewritten.append(indent + "for _PACKAGE in ${DI_REQ_PACKAGES}; do")
+                          rewritten.append(line.replace("${DI_REQ_PACKAGES}", "${_PACKAGE}"))
+                          rewritten.append(indent + "done")
+                          loop_count += 1
+                      else:
+                          rewritten.append(line)
+                  if loop_count == 0:
+                      candidates = [line.strip() for line in lines
+                                    if "DI_REQ_PACKAGES" in line and "install" in line]
+                      raise SystemExit(
+                          "Could not separate installer package downloads. Found: "
+                          + repr(candidates)
+                      )
+                  patched = "\\n".join(rewritten) + ("\\n" if source.endswith("\\n") else "")
+                  package_pattern = re.compile(r"""(?m)^(\\s*DI_PACKAGES=)(["'])([^"']*)\\2""")
+
+                  def separate_kernel_packages(match):
+                      value = match.group(3)
+                      if "${DI_REQ_PACKAGES}" in value and "linux-image-amd64" in value:
+                          return match.group(1) + match.group(2) + "linux-image-amd64" + match.group(2)
+                      return match.group(0)
+
+                  patched, package_count = package_pattern.subn(separate_kernel_packages, patched)
+                  if package_count == 0:
+                      candidates = [line.strip() for line in patched.splitlines()
+                                    if "DI_PACKAGES=" in line and "linux-image-amd64" in line]
+                      raise SystemExit(
+                          "Could not separate installer kernel packages. Found: "
+                          + repr(candidates)
+                      )
               if patched != source:
                   path.write_text(patched)
                   changed.append(path.name)
