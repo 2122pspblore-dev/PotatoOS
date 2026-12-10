@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=PotatoPtimizer
+GenericName=System Optimizer
+Comment=Safe cleanup and system information
+Exec=potato-optimizer
+Terminal=false
+Type=Application
+Icon=utilities-system-monitor
+Categories=System;Utility;
+StartupNotify=true
