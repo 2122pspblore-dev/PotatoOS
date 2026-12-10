@@ -29,6 +29,7 @@ jobs:
         run: |
           sudo python3 - <<'PY'
           from pathlib import Path
+          import re
 
           root = Path("/usr/lib/live/build")
           substitutions = (
@@ -39,10 +40,6 @@ jobs:
               (
                   '/dists/${LB_DISTRIBUTION}/Contents-',
                   '/dists/${LB_DISTRIBUTION}/main/Contents-',
-              ),
-              (
-                  'DI_REQ_PACKAGES="lilo grub"',
-                  'DI_REQ_PACKAGES="grub-pc grub-efi-amd64"',
               ),
               (
                   'linux-image-2.6-amd64',
@@ -57,12 +54,29 @@ jobs:
               patched = source
               for old, new in substitutions:
                   patched = patched.replace(old, new)
+              if path.name == "lb_binary_debian-installer":
+                  pattern = re.compile(r"""(?m)^(\\s*DI_REQ_PACKAGES=)(["'])([^"']*)\\2""")
+
+                  def current_amd64_bootloaders(match):
+                      packages = match.group(3).split()
+                      if "lilo" in packages and "elilo" not in packages and "grub" in packages:
+                          return match.group(1) + match.group(2) + "grub-pc grub-efi-amd64" + match.group(2)
+                      return match.group(0)
+
+                  patched, count = pattern.subn(current_amd64_bootloaders, patched)
+                  if count == 0:
+                      legacy = [line.strip() for line in source.splitlines()
+                                if "DI_REQ_PACKAGES=" in line and "lilo" in line]
+                      raise SystemExit(
+                          "Could not patch Debian installer bootloader assignment. "
+                          "Found: " + repr(legacy)
+                      )
               if patched != source:
                   path.write_text(patched)
                   changed.append(path.name)
           if not changed:
               raise SystemExit("No Ubuntu live-build Contents URLs were patched; refusing to continue.")
-          print("Patched Debian component-scoped Contents URLs in: " + ", ".join(changed))
+          print("Patched Debian 13 mirror, installer, and kernel settings in: " + ", ".join(changed))
           PY
 
       - name: Build ISO
