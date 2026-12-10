@@ -55,7 +55,7 @@ jobs:
               for old, new in substitutions:
                   patched = patched.replace(old, new)
               if path.name == "lb_binary_debian-installer":
-                  pattern = re.compile(r"""(?m)^(\\s*DI_REQ_PACKAGES=)(["'])([^"']*)\2""")
+                  pattern = re.compile(r"""(?m)^(\s*DI_REQ_PACKAGES=)(["'])([^"']*)\2""")
 
                   def current_amd64_bootloaders(match):
                       packages = match.group(3).split()
