@@ -1,0 +1,37 @@
+name: Build PotatoOS ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "auto/**"
+      - "config/**"
+      - "scripts/build-iso.sh"
+      - ".github/workflows/build-iso.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out PotatoOS
+        uses: actions/checkout@v4
+
+      - name: Install live-build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso             isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin
+
+      - name: Build ISO
+        run: sudo bash scripts/build-iso.sh
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PotatoOS-amd64-ISO
+          path: build/PotatoOS-amd64.iso
+          if-no-files-found: error
+          retention-days: 14
