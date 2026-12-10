@@ -1,12 +1,13 @@
 #!/bin/sh
 set -eu
 
+# ISO images use the live-build ISO boot path; the bootloader selection
+# option is unnecessary here and is not accepted by every live-build release.
 lb config noauto \
   --mode debian \
   --architectures amd64 \
   --distribution trixie \
   --binary-images iso-hybrid \
-  --bootloaders "grub-efi grub-pc" \
   --archive-areas "main contrib non-free non-free-firmware" \
   --debian-installer live \
   --debian-installer-gui true \
