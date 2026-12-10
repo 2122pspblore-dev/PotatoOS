@@ -46,6 +46,10 @@ jobs:
                   'linux-image-amd64',
               ),
               (
+                  'DI_PACKAGES="${DI_REQ_PACKAGES} linux-image-amd64"',
+                  'DI_PACKAGES="linux-image-amd64"',
+              ),
+              (
                   'Chroot chroot ${_LB_APT_COMMAND} install ${DI_REQ_PACKAGES}',
                   'for _PACKAGE in ${DI_REQ_PACKAGES}; do Chroot chroot ${_LB_APT_COMMAND} install ${_PACKAGE}; done',
               ),
@@ -80,6 +84,9 @@ jobs:
                   new_install = 'for _PACKAGE in ${DI_REQ_PACKAGES}; do Chroot chroot ${_LB_APT_COMMAND} install ${_PACKAGE}; done'
                   if old_install in patched or new_install not in patched:
                       raise SystemExit("Failed to patch the conflicting installer package download loop.")
+                  legacy_packages = 'DI_PACKAGES="${DI_REQ_PACKAGES} linux-image-amd64"'
+                  if legacy_packages in patched:
+                      raise SystemExit("Installer kernel package list still contains conflicting bootloaders.")
               if patched != source:
                   path.write_text(patched)
                   changed.append(path.name)
