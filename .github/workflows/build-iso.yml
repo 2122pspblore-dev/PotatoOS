@@ -67,7 +67,7 @@ jobs:
               ),
           )
           changed = []
-          for path in root.glob("lb_*"):
+          for path in [*root.glob("lb_*"), root / "binary_syslinux"]:
               if not path.is_file():
                   continue
               source = path.read_text()
