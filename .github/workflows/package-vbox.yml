@@ -39,15 +39,56 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends virtualbox-source virtualbox
 
+      - name: Extract the OVA and normalize its OVF memory units
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist/ovf"
+          tar -xf "$GITHUB_WORKSPACE/dist/PotatoOS.ova" -C "$GITHUB_WORKSPACE/dist/ovf"
+          python3 - "$GITHUB_WORKSPACE/dist/ovf/PotatoOS.ovf" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          ovf_ns = "http://schemas.dmtf.org/ovf/envelope/1"
+          rasd_ns = "http://schemas.dmtf.org/wbem/wscim/1/cim-schema/2/CIM_ResourceAllocationSettingData"
+          ET.register_namespace("ovf", ovf_ns)
+          ET.register_namespace("rasd", rasd_ns)
+          ET.register_namespace("vssd", "http://schemas.dmtf.org/wbem/wscim/1/cim-schema/2/CIM_VirtualSystemSettingData")
+          ET.register_namespace("vbox", "http://www.virtualbox.org/ovf/machine")
+
+          descriptor = Path(sys.argv[1])
+          tree = ET.parse(descriptor)
+          root = tree.getroot()
+          ns = {"ovf": ovf_ns, "rasd": rasd_ns}
+          memory_items = [
+              item for item in root.findall(".//ovf:VirtualHardwareSection/ovf:Item", ns)
+              if (item.findtext("rasd:ResourceType", namespaces=ns) or "").strip() == "4"
+          ]
+          if len(memory_items) != 1:
+              raise SystemExit(f"Expected one memory item, found {len(memory_items)}")
+          memory = memory_items[0]
+          units = memory.find("rasd:AllocationUnits", ns)
+          quantity = memory.find("rasd:VirtualQuantity", ns)
+          if units is None or quantity is None or not quantity.text:
+              raise SystemExit("Memory item is missing its units or quantity")
+          quantity.text = str(int(quantity.text) // (1 << 20))
+          units.text = "byte * 2^20"
+          element_name = memory.find("rasd:ElementName", ns)
+          if element_name is not None:
+              element_name.text = f"{quantity.text} MiB memory"
+          tree.write(descriptor, encoding="utf-8", xml_declaration=True)
+          ET.parse(descriptor)
+          print(f"Normalized OVF memory to {quantity.text} MiB")
+          PY
+          test -f "$GITHUB_WORKSPACE/dist/ovf/PotatoOS-disk1.vmdk"
+          rm "$GITHUB_WORKSPACE/dist/PotatoOS.ova"
+
       - name: Import the appliance and package the .vbox machine
         env:
           VBOX_USER_HOME: ${{ runner.temp }}/virtualbox
         run: |
-          test -f "$GITHUB_WORKSPACE/dist/PotatoOS.ova"
           mkdir -p "$VBOX_USER_HOME" "$GITHUB_WORKSPACE/dist/vbox"
           VBoxManage --version
-          VBoxManage import "$GITHUB_WORKSPACE/dist/PotatoOS.ova" \
-            --vsys 0 --vmname PotatoOS --basefolder "$GITHUB_WORKSPACE/dist/vbox"
+          VBoxManage import "$GITHUB_WORKSPACE/dist/ovf/PotatoOS.ovf" --vsys 0 --vmname PotatoOS --basefolder "$GITHUB_WORKSPACE/dist/vbox"
           VBoxManage showvminfo PotatoOS --machinereadable
           test -f "$GITHUB_WORKSPACE/dist/vbox/PotatoOS/PotatoOS.vbox"
           find "$GITHUB_WORKSPACE/dist/vbox/PotatoOS" -maxdepth 2 -type f -print
