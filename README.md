@@ -12,7 +12,7 @@ PotatoOS is a lightweight Debian 13 (Trixie) desktop for Oracle VirtualBox. It u
 
 ## Get the VirtualBox OVA
 
-The **Build PotatoOS OVA** GitHub Actions workflow runs on pushes to `main` and can also be started manually. Open its completed run and download the `potatoOS-ova` artifact. Artifacts are retained for 14 days.
+The **Build PotatoOS OVA** GitHub Actions workflow runs on pushes to `main` and can also be started manually. Open its completed run to download `potatoOS-ova` (the appliance) or `potatoOS-vbox` (a `.vbox` machine file with its matching VMDK disk). Artifacts are retained for 14 days.
 
 The OVA builder starts from the official Debian 13 cloud image, verifies Debian's SHA-512 checksum, installs the same package list and desktop files used by the ISO, then creates a VirtualBox-compatible OVF package with a dynamically allocated VMDK. It uses KVM when available and falls back to QEMU TCG.
 
