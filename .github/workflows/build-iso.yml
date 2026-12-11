@@ -34,6 +34,18 @@ jobs:
           root = Path("/usr/lib/live/build")
           substitutions = (
               (
+                  'chroot/usr/bin/rsvg',
+                  'chroot/usr/bin/rsvg-convert',
+              ),
+              (
+                  'rsvg --format png --height 480 --width 640 splash.svg splash.png',
+                  'rsvg-convert --format png --height 480 --width 640 splash.svg -o splash.png',
+              ),
+              (
+                  'rsvg --format png --height 480 --width 640 "${_TARGET}/splash.svg" "${_TARGET}/splash.png"',
+                  'rsvg-convert --format png --height 480 --width 640 "${_TARGET}/splash.svg" -o "${_TARGET}/splash.png"',
+              ),
+              (
                   '/dists/${LB_PARENT_DISTRIBUTION}/Contents-',
                   '/dists/${LB_PARENT_DISTRIBUTION}/main/Contents-',
               ),
