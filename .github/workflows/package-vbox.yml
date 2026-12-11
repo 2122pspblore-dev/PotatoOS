@@ -1,0 +1,62 @@
+name: Package PotatoOS VirtualBox machine
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/package-vbox.yml"
+  workflow_dispatch:
+    inputs:
+      ova_run_id:
+        description: "Successful OVA workflow run ID"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out PotatoOS
+        uses: actions/checkout@v4
+
+      - name: Download the built OVA
+        uses: actions/download-artifact@v4
+        with:
+          name: potatoOS-ova
+          run-id: ${{ github.event.inputs.ova_run_id || '48660284561' }}
+          github-token: ${{ github.token }}
+          path: dist
+
+      - name: Install VirtualBox tools without building host modules
+        run: |
+          if ! grep -q 'Components:.*multiverse' /etc/apt/sources.list.d/ubuntu.sources; then
+            sudo sed -i '/^Components:/s/$/ multiverse/' /etc/apt/sources.list.d/ubuntu.sources
+          fi
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends virtualbox-source virtualbox
+
+      - name: Import the appliance and package the .vbox machine
+        env:
+          VBOX_USER_HOME: ${{ runner.temp }}/virtualbox
+        run: |
+          test -f "$GITHUB_WORKSPACE/dist/PotatoOS.ova"
+          mkdir -p "$VBOX_USER_HOME" "$GITHUB_WORKSPACE/dist/vbox"
+          VBoxManage --version
+          VBoxManage import "$GITHUB_WORKSPACE/dist/PotatoOS.ova" \
+            --vsys 0 --vmname PotatoOS --basefolder "$GITHUB_WORKSPACE/dist/vbox"
+          VBoxManage showvminfo PotatoOS --machinereadable
+          test -f "$GITHUB_WORKSPACE/dist/vbox/PotatoOS/PotatoOS.vbox"
+          find "$GITHUB_WORKSPACE/dist/vbox/PotatoOS" -maxdepth 2 -type f -print
+
+      - name: Publish the VirtualBox machine
+        uses: actions/upload-artifact@v4
+        with:
+          name: potatoOS-vbox
+          path: dist/vbox/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
