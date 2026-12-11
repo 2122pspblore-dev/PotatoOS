@@ -45,6 +45,7 @@ jobs:
           VBOX_USER_HOME: ${{ runner.temp }}/virtualbox
         run: |
           mkdir -p "$VBOX_USER_HOME" "$GITHUB_WORKSPACE/dist/vbox"
+          rm -rf "$GITHUB_WORKSPACE/.build"
           VBoxManage import "$GITHUB_WORKSPACE/dist/PotatoOS.ova" \\
             --vsys 0 --vmname PotatoOS --basefolder "$GITHUB_WORKSPACE/dist/vbox"
           VBoxManage showvminfo PotatoOS --machinereadable
