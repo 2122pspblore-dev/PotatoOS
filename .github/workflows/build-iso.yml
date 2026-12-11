@@ -142,6 +142,23 @@ jobs:
           if not changed:
               raise SystemExit("No Ubuntu live-build Contents URLs were patched; refusing to continue.")
           print("Patched Debian 13 mirror, installer, and kernel settings in: " + ", ".join(changed))
+
+          bootloader_dir = Path("/usr/share/live/build/bootloaders/isolinux")
+          bootloader_dir.mkdir(parents=True, exist_ok=True)
+          for name, target in (
+              ("isolinux.bin", "/usr/lib/ISOLINUX/isolinux.bin"),
+              ("vesamenu.c32", "/usr/lib/syslinux/modules/bios/vesamenu.c32"),
+          ):
+              source_path = Path(target)
+              if not source_path.is_file():
+                  raise SystemExit("Missing host Syslinux file: " + target)
+              link = bootloader_dir / name
+              if link.is_symlink() and not link.exists():
+                  link.unlink()
+              if not link.exists():
+                  link.symlink_to(source_path)
+              if not link.exists():
+                  raise SystemExit("Could not expose Syslinux file to live-build: " + str(link))
           PY
 
       - name: Build ISO
