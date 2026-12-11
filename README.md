@@ -16,6 +16,8 @@ The **Build PotatoOS OVA** GitHub Actions workflow runs on pushes to `main` and 
 
 The OVA builder starts from the official Debian 13 cloud image, verifies Debian's SHA-512 checksum, installs the same package list and desktop files used by the ISO, then creates a VirtualBox-compatible OVF package with a dynamically allocated VMDK. It uses KVM when available and falls back to QEMU TCG.
 
+For a ready-to-open VirtualBox machine, download and extract the `potatoOS-vbox` artifact, then open `PotatoOS.vbox`. Keep the included VMDK disk in the same folder as the configuration.
+
 Import `PotatoOS.ova` from VirtualBox using **File → Import Appliance**. It is configured for 2 CPUs, 4 GiB RAM, and a 32 GiB dynamic disk. The VM starts the `potatoos` Xfce session automatically. Set a password with `passwd` before enabling remote login or using the VM on a shared computer; SSH is disabled in the appliance.
 
 To build locally on Debian or Ubuntu x86_64, install `qemu-system-x86`, `qemu-utils`, `cloud-image-utils`, `openssh-client`, `curl`, `python3`, and `tar`, then run:
