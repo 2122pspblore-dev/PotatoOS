@@ -18,6 +18,9 @@ apt-get update
 mapfile -t packages < <(sed -E 's/#.*//' /root/potatoos-package-list | awk 'NF { print $1 }')
 apt-get install -y --no-install-recommends "${packages[@]}" wine32:i386
 
+# Make Flathub available to all users in the installed system.
+flatpak remote-add --system --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+
 # Guest additions improve resizing and pointer integration when available.
 if apt-cache show virtualbox-guest-x11 >/dev/null 2>&1; then
   apt-get install -y --no-install-recommends virtualbox-guest-utils virtualbox-guest-x11 || \
@@ -25,7 +28,7 @@ if apt-cache show virtualbox-guest-x11 >/dev/null 2>&1; then
 fi
 
 cp -a /root/rootfs/. /
-chmod 0755 /usr/local/bin/potato-browser /usr/local/bin/potato-optimizer
+chmod 0755 /usr/local/bin/potato-browser /usr/local/bin/potato-optimizer /usr/local/bin/doge-ai
 systemctl enable lightdm NetworkManager power-profiles-daemon
 systemctl set-default graphical.target
 
@@ -78,4 +81,3 @@ rm -f /var/lib/dbus/machine-id
 ln -s /etc/machine-id /var/lib/dbus/machine-id
 sync
 systemctl poweroff
-
