@@ -1,4 +1,4 @@
-# Lightweight Xfce desktop
+# Lightweight Xfce desktop and customization
 lightdm
 lightdm-gtk-greeter
 xfce4-appfinder
@@ -8,6 +8,7 @@ xfce4-settings
 xfce4-taskmanager
 xfce4-terminal
 xfce4-whiskermenu-plugin
+xfce4-goodies
 xfconf
 xfdesktop4
 xfwm4
@@ -20,7 +21,7 @@ network-manager-gnome
 sudo
 dbus-x11
 polkitd
-# Browser, productivity, and Windows app compatibility
+# Browser, productivity, Windows compatibility, and gaming tools
 chromium
 chromium-l10n
 libreoffice-writer
@@ -31,6 +32,14 @@ wine
 wine64
 wine-binfmt
 winetricks
+lutris
+gamemode
+# Linux app store and Flatpak support
+gnome-software
+gnome-software-plugin-flatpak
+packagekit
+packagekit-tools
+flatpak
 # Potato utilities and safe system controls
 python3
 python3-gi
@@ -39,18 +48,23 @@ python3-psutil
 gir1.2-gtk-3.0
 power-profiles-daemon
 lm-sensors
-gamemode
 curl
 wget
 git
 ca-certificates
+# UEFI boot and Windows dual-boot detection
+efibootmgr
+os-prober
+grub-efi-amd64-bin
 # Fonts, themes, media, and hardware support
 fonts-liberation
 fonts-noto-color-emoji
 fonts-dejavu
 adwaita-icon-theme
+papirus-icon-theme
+arc-theme
+numix-gtk-theme
 ffmpeg
 firmware-linux
 firmware-linux-nonfree
 firmware-misc-nonfree
-
