@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+# Make Flathub available to all users in the installed system.
+flatpak remote-add --system --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
