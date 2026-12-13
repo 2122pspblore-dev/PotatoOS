@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Doge AI
+GenericName=AI Assistant
+Comment=Open Doge AI in its own app window
+Exec=/usr/local/bin/doge-ai
+Icon=applications-internet
+Terminal=false
+Categories=Network;Utility;
+StartupNotify=true
+StartupWMClass=DogeAI
