@@ -16,195 +16,30 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    container: debian:trixie
     steps:
       - name: Check out PotatoOS
         uses: actions/checkout@v4
 
-      - name: Install live-build dependencies
+      - name: Install Debian 13 live-build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo apt-get update
-          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso cpio isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin
-
-      - name: Patch Ubuntu live-build for Debian Trixie
-        run: |
-          sudo python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          root = Path("/usr/lib/live/build")
-          substitutions = (
-              (
-                  'chroot/usr/bin/rsvg',
-                  'chroot/usr/bin/rsvg-convert',
-              ),
-              (
-                  'rsvg --format png --height 480 --width 640 splash.svg splash.png',
-                  'rsvg-convert --format png --height 480 --width 640 splash.svg -o splash.png',
-              ),
-              (
-                  'rsvg --format png --height 480 --width 640 "${_TARGET}/splash.svg" "${_TARGET}/splash.png"',
-                  'rsvg-convert --format png --height 480 --width 640 "${_TARGET}/splash.svg" -o "${_TARGET}/splash.png"',
-              ),
-              (
-                  '/dists/${LB_PARENT_DISTRIBUTION}/Contents-',
-                  '/dists/${LB_PARENT_DISTRIBUTION}/main/Contents-',
-              ),
-              (
-                  '/dists/${LB_DISTRIBUTION}/Contents-',
-                  '/dists/${LB_DISTRIBUTION}/main/Contents-',
-              ),
-              (
-                  'linux-image-2.6-amd64',
-                  'linux-image-amd64',
-              ),
-              (
-                  'cp -a ${_SOURCE} chroot/root',
-                  'cp -aL ${_SOURCE} chroot/root',
-              ),
-              (
-                  'Chroot chroot cp -aL /root/$(basename ${_SOURCE}) /root/$(basename ${_SOURCE}).tmp',
-                  'Chroot chroot cp -a /root/$(basename ${_SOURCE}) /root/$(basename ${_SOURCE}).tmp',
-              ),
-          )
-          changed = []
-          for path in [*root.glob("lb_*"), root / "binary_syslinux"]:
-              if not path.is_file():
-                  continue
-              source = path.read_text()
-              patched = source
-              for old, new in substitutions:
-                  patched = patched.replace(old, new)
-              if path.name == "lb_binary_debian-installer":
-                  pattern = re.compile(r"""(?m)^(\s*DI_REQ_PACKAGES=)(["'])([^"']*)\2""")
-
-                  def current_amd64_bootloaders(match):
-                      packages = match.group(3).split()
-                      if "lilo" in packages and "elilo" not in packages and "grub" in packages:
-                          return match.group(1) + match.group(2) + "grub-pc grub-efi-amd64" + match.group(2)
-                      return match.group(0)
-
-                  patched, count = pattern.subn(current_amd64_bootloaders, patched)
-                  if count == 0:
-                      legacy = [line.strip() for line in source.splitlines()
-                                if "DI_REQ_PACKAGES=" in line and "lilo" in line]
-                      raise SystemExit(
-                          "Could not patch Debian installer bootloader assignment. "
-                          "Found: " + repr(legacy)
-                      )
-              if path.name == "lb_binary_debian-installer":
-                  lines = patched.splitlines()
-                  rewritten = []
-                  loop_count = 0
-                  for line in lines:
-                      if "Chroot" in line and "install" in line and "${DI_REQ_PACKAGES}" in line:
-                          indent = line[:len(line) - len(line.lstrip())]
-                          rewritten.append(indent + "for _PACKAGE in ${DI_REQ_PACKAGES}; do")
-                          rewritten.append(line.replace("${DI_REQ_PACKAGES}", "${_PACKAGE}"))
-                          rewritten.append(indent + "done")
-                          loop_count += 1
-                      else:
-                          rewritten.append(line)
-                  if loop_count == 0:
-                      candidates = [line.strip() for line in lines
-                                    if "DI_REQ_PACKAGES" in line and "install" in line]
-                      raise SystemExit(
-                          "Could not separate installer package downloads. Found: "
-                          + repr(candidates)
-                      )
-                  patched = "\n".join(rewritten) + ("\n" if source.endswith("\n") else "")
-                  package_pattern = re.compile(r"""(?m)^(\s*DI_PACKAGES=)(["'])([^"']*)\2""")
-
-                  def separate_kernel_packages(match):
-                      value = match.group(3)
-                      if "${DI_REQ_PACKAGES}" in value and "linux-image-amd64" in value:
-                          return match.group(1) + match.group(2) + "linux-image-amd64" + match.group(2)
-                      return match.group(0)
-
-                  patched, package_count = package_pattern.subn(separate_kernel_packages, patched)
-                  if package_count == 0:
-                      candidates = [line.strip() for line in patched.splitlines()
-                                    if "DI_PACKAGES=" in line and "linux-image-amd64" in line]
-                      raise SystemExit(
-                          "Could not separate installer kernel packages. Found: "
-                          + repr(candidates)
-                      )
-              if path.name == "lb_binary_syslinux":
-                  lines = patched.splitlines()
-                  check_index = next(
-                      (index for index, line in enumerate(lines)
-                       if "Check_package" in line and "syslinux-common" in line),
-                      None,
-                  )
-                  if check_index is None:
-                      candidates = [line.strip() for line in lines
-                                    if "Check_package" in line and "syslinux" in line]
-                      raise SystemExit(
-                          "Could not locate the Syslinux package checks. Found: "
-                          + repr(candidates)
-                      )
-                  indent = lines[check_index][:len(lines[check_index]) - len(lines[check_index].lstrip())]
-                  lines.insert(check_index + 1, indent + "Check_package chroot/usr/lib/ISOLINUX/isolinux.bin isolinux")
-                  lines.insert(check_index + 2, indent + "Check_package chroot/usr/lib/syslinux/modules/bios/vesamenu.c32 syslinux-common")
-                  patched = "\n".join(lines) + ("\n" if source.endswith("\n") else "")
-                  if "Check_package chroot/usr/lib/ISOLINUX/isolinux.bin isolinux" not in patched:
-                      raise SystemExit("Failed to add the Debian 13 ISOLINUX build dependency.")
-              if patched != source:
-                  path.write_text(patched)
-                  changed.append(path.name)
-          if not changed:
-              raise SystemExit("No Ubuntu live-build Contents URLs were patched; refusing to continue.")
-          print("Patched Debian 13 mirror, installer, and kernel settings in: " + ", ".join(changed))
-
-          bootloader_dir = Path("/usr/share/live/build/bootloaders/isolinux")
-          bootloader_dir.mkdir(parents=True, exist_ok=True)
-          for name, target in (
-              ("isolinux.bin", "/usr/lib/ISOLINUX/isolinux.bin"),
-              ("vesamenu.c32", "/usr/lib/syslinux/modules/bios/vesamenu.c32"),
-          ):
-              source_path = Path(target)
-              if not source_path.is_file():
-                  raise SystemExit("Missing host Syslinux file: " + target)
-              link = bootloader_dir / name
-              if link.is_symlink() and not link.exists():
-                  link.unlink()
-              if not link.exists():
-                  link.symlink_to(source_path)
-              if not link.exists():
-                  raise SystemExit("Could not expose Syslinux file to live-build: " + str(link))
-          PY
-
-      - name: Add Debian ISOLINUX compatibility archive
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import subprocess
-
-          # Older Ubuntu live-build expects this archive outside Ubuntu mode.
-          # Use a valid empty SVR4/newc archive so the helper can repack it.
-          trailer = b"TRAILER!!!" + bytes((0,))
-          fields = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, len(trailer), 0]
-          header = b"070701" + b"".join(f"{value:08X}".encode("ascii") for value in fields)
-          archive = header + trailer
-          archive += bytes((-len(archive)) % 4)
-          if len(archive) != 124:
-              raise SystemExit(f"Unexpected empty cpio size: {len(archive)}")
-          subprocess.run(["cpio", "-t"], input=archive, check=True)
-
-          target = Path("config/bootloaders/isolinux/bootlogo")
-          target.parent.mkdir(parents=True, exist_ok=True)
-          target.write_bytes(archive)
-          print(f"Created and validated empty cpio archive: {target} ({len(archive)} bytes)")
-          PY
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            live-build debootstrap squashfs-tools xorriso cpio \
+            isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin
 
       - name: Build ISO
-        run: sudo bash scripts/build-iso.sh
+        run: bash scripts/build-iso.sh
 
       - name: Verify UEFI boot entry
         run: |
           ISO="$(find . -maxdepth 1 -type f -name '*.hybrid.iso' -print -quit)"
           test -n "$ISO"
-          xorriso -indev "$ISO" -report_el_torito plain 2>&1 | tee "$RUNNER_TEMP/torito-report.txt"
-          grep -Eiq 'UEFI|EFI' "$RUNNER_TEMP/torito-report.txt"
+          xorriso -indev "$ISO" -report_el_torito plain > /tmp/torito-report.txt 2>&1
+          cat /tmp/torito-report.txt
+          grep -Eiq 'UEFI|EFI' /tmp/torito-report.txt
 
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
@@ -213,4 +48,3 @@ jobs:
           path: build/PotatoOS-amd64.iso
           if-no-files-found: error
           retention-days: 14
-
