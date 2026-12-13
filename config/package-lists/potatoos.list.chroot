@@ -40,7 +40,7 @@ gnome-software-plugin-flatpak
 packagekit
 packagekit-tools
 flatpak
-# Potato utilities and safe system controls
+# Potato utilities and system controls
 python3
 python3-gi
 python3-gi-cairo
@@ -52,6 +52,13 @@ curl
 wget
 git
 ca-certificates
+# Live memory, audio, and system monitoring tools
+btop
+fastfetch
+zram-tools
+pipewire-audio
+pavucontrol
+librsvg2-common
 # UEFI boot and Windows dual-boot detection
 efibootmgr
 os-prober

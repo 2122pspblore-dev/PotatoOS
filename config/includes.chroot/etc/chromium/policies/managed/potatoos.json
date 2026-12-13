@@ -1,18 +1,25 @@
 {
   "BrowserSignin": 0,
+  "DefaultBrowserSettingEnabled": false,
   "BookmarkBarEnabled": true,
   "DefaultSearchProviderEnabled": true,
   "DefaultSearchProviderName": "DuckDuckGo",
   "DefaultSearchProviderSearchURL": "https://duckduckgo.com/?q={searchTerms}",
+  "DefaultSearchProviderSuggestURL": "https://ac.duckduckgo.com/ac/?q={searchTerms}&type=list",
   "HomepageLocation": "file:///usr/share/potatoos/start.html",
   "HomepageIsNewTabPage": false,
   "ShowHomeButton": true,
   "PasswordManagerEnabled": true,
   "SafeBrowsingProtectionLevel": 1,
+  "BackgroundModeEnabled": false,
   "ManagedBookmarks": [
+    { "name": "PotatoOS Start", "url": "file:///usr/share/potatoos/start.html" },
     { "name": "DuckDuckGo", "url": "https://duckduckgo.com/" },
-    { "name": "Chromium Privacy Settings", "url": "chrome://settings/privacy" },
-    { "name": "Downloads", "url": "chrome://downloads/" }
+    { "name": "Privacy Settings", "url": "chrome://settings/privacy" },
+    { "name": "History", "url": "chrome://history/" },
+    { "name": "Downloads", "url": "chrome://downloads/" },
+    { "name": "Extensions", "url": "chrome://extensions/" },
+    { "name": "Debian Documentation", "url": "https://www.debian.org/doc/" },
+    { "name": "Speed Test", "url": "https://speed.cloudflare.com/" }
   ]
 }
-

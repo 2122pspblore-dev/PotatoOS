@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440">
+<defs>
+<linearGradient id="bg" x2="1" y2="1"><stop stop-color="#080d18"/><stop offset=".55" stop-color="#11182b"/><stop offset="1" stop-color="#1c142b"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#43d8c5" stop-opacity=".28"/><stop offset="1" stop-color="#11182b" stop-opacity="0"/></radialGradient>
+<linearGradient id="spud" x1=".1" y1=".1" x2=".9" y2=".9"><stop stop-color="#ffe19a"/><stop offset=".5" stop-color="#d7a058"/><stop offset="1" stop-color="#986040"/></linearGradient>
+<pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M64 0H0V64" fill="none" stroke="#b2c4e0" stroke-opacity=".05"/></pattern>
+</defs>
+<rect width="2560" height="1440" fill="url(#bg)"/><rect width="2560" height="1440" fill="url(#grid)"/><circle cx="1900" cy="690" r="680" fill="url(#glow)"/>
+<path d="M0 1180c440-190 680 90 1080-30s620-40 900 60 380 50 580-80v310H0Z" fill="#102033" opacity=".7"/>
+<g fill="none" stroke="#52d6c4" stroke-opacity=".4" stroke-width="3"><path d="M1450 300h-220v90h-100M1430 1000h-175v-90h-90M2180 320h150v110h100M2190 970h130v-95h110M1660 250v-100h115M1980 1080v100h-130"/></g>
+<g fill="#c7ed54"><circle cx="1135" cy="390" r="7"/><circle cx="1150" cy="915" r="7"/><circle cx="2430" cy="430" r="7"/><circle cx="2390" cy="875" r="7"/><circle cx="1775" cy="150" r="7"/></g>
+<ellipse cx="1880" cy="1105" rx="400" ry="65" fill="#050911" opacity=".4"/>
+<path d="M1860 280c185-35 360 110 404 317 52 247-74 480-274 548-205 69-402-72-440-307-34-211 107-518 310-558Z" fill="url(#spud)" stroke="#ffe6ac" stroke-opacity=".5" stroke-width="5"/>
+<g fill="#71482f" opacity=".7"><ellipse cx="1729" cy="512" rx="13" ry="8" transform="rotate(-28 1729 512)"/><ellipse cx="2043" cy="462" rx="11" ry="7"/><ellipse cx="2123" cy="711" rx="14" ry="8"/><ellipse cx="2003" cy="953" rx="12" ry="8"/><ellipse cx="1742" cy="908" rx="13" ry="7"/></g>
+<g fill="none" stroke="#d7ff77" stroke-width="5" stroke-linecap="round"><path d="M1628 627h105v-76h88M2128 604h-86v-62h-89M1696 831h90v61h112M2072 832h-74v-65h-72"/></g>
+<g transform="translate(1819 628)"><rect width="142" height="142" rx="22" fill="#202638" stroke="#c7ed54" stroke-width="6"/><circle cx="71" cy="71" r="29" fill="none" stroke="#58dccb" stroke-width="7"/><path d="M71 52v38M52 71h38" stroke="#d8ff76" stroke-width="5" stroke-linecap="round"/></g>
+<g transform="translate(1290 1005)"><rect width="84" height="6" rx="3" fill="#c7ed54"/><text x="108" y="25" fill="#eef2fa" font-family="Noto Sans,DejaVu Sans,sans-serif" font-size="37" font-weight="700" letter-spacing="3">POTATOOS</text><text x="110" y="72" fill="#9daac0" font-family="Noto Sans,DejaVu Sans,sans-serif" font-size="23" letter-spacing="4">DEBIAN 13 · XFCE</text></g>
+</svg>

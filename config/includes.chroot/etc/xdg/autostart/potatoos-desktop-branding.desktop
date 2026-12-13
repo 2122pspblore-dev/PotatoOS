@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=PotatoOS desktop branding
+Comment=Set the PotatoOS wallpaper for the first Xfce session
+Exec=/usr/local/bin/potatoos-desktop-branding
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

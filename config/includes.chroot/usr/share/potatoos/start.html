@@ -1,47 +1,39 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <title>PotatoOS Start</title>
-  <style>
-    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #111318; color: #f4f5f7; }
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-    main { width: min(760px, 100%); }
-    .brand { color: #c7ed54; letter-spacing: .12em; font-size: .85rem; font-weight: 700; text-transform: uppercase; }
-    h1 { margin: .45rem 0; font-size: clamp(2.4rem, 8vw, 4.7rem); letter-spacing: -.055em; }
-    p { color: #a9afbd; font-size: 1.05rem; }
-    form { display: flex; gap: 10px; margin: 32px 0; }
-    input { min-width: 0; flex: 1; padding: 15px 17px; border: 1px solid #383e4a; border-radius: 12px; background: #1b1f28; color: inherit; font: inherit; }
-    button { padding: 0 20px; border: 0; border-radius: 12px; background: #c7ed54; color: #16180f; font: inherit; font-weight: 700; cursor: pointer; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-    a { color: inherit; text-decoration: none; }
-    .tile { min-height: 95px; padding: 18px; border: 1px solid #292e39; border-radius: 14px; background: #1b1f28; transition: border-color .15s, transform .15s; }
-    .tile:hover { border-color: #c7ed54; transform: translateY(-2px); }
-    .tile strong { display: block; margin-bottom: 7px; }
-    .tile span { color: #a9afbd; font-size: .9rem; }
-    footer { margin-top: 28px; color: #747b8a; font-size: .82rem; }
-  </style>
-</head>
-<body>
-  <main>
-    <div class="brand">PotatoOS · Chromium</div>
-    <h1>A fresh start.</h1>
-    <p>Search the web, jump to your browser tools, or get back to your desktop.</p>
-    <form action="https://duckduckgo.com/" method="get">
-      <input name="q" type="search" placeholder="Search the web" aria-label="Search the web" autofocus>
-      <button type="submit">Search</button>
-    </form>
-    <section class="grid" aria-label="Browser shortcuts">
-      <a class="tile" href="chrome://settings/privacy"><strong>Privacy</strong><span>Review site permissions and privacy settings</span></a>
-      <a class="tile" href="chrome://downloads/"><strong>Downloads</strong><span>Open recent files and transfers</span></a>
-      <a class="tile" href="chrome://extensions/"><strong>Extensions</strong><span>Manage browser add-ons</span></a>
-      <a class="tile" href="https://www.libreoffice.org/"><strong>LibreOffice</strong><span>Writer, Calc, and Impress are installed</span></a>
-    </section>
-    <footer>Built on Debian 13 · Powered by Chromium</footer>
-  </main>
-</body>
-</html>
-
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#0b1020"><title>PotatoOS Start</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,"Noto Sans",sans-serif;background:#0b1020;color:#f3f6fb;--lime:#c7ed54;--muted:#aab5c8;--panel:#161e30;--line:#2b3750}
+*{box-sizing:border-box}body{min-height:100vh;margin:0;padding:36px 22px;background:radial-gradient(ellipse at 78% 10%,#3ec6b933,transparent 36rem),radial-gradient(ellipse at 10% 85%,#845eeb22,transparent 30rem),#0b1020}
+main{width:min(100%,1020px);margin:auto}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:70px}.brand{display:flex;gap:12px;align-items:center;font-weight:800;letter-spacing:.13em}.mark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#d9ff77,#53d8c3);color:#121824;font-weight:900}.edition{text-align:right;color:#8491a8;font-size:.78rem;letter-spacing:.12em}
+.eyebrow{color:var(--lime);font-size:.8rem;font-weight:750;letter-spacing:.15em;text-transform:uppercase}h1{margin:14px 0 10px;font-size:clamp(2.8rem,8vw,5.2rem);line-height:1;letter-spacing:-.06em}.accent{color:var(--lime)}.intro{margin:0;color:var(--muted);font-size:1.08rem}.clock{display:flex;gap:12px;margin-top:22px;color:#8491a8;font-size:.92rem}.clock strong{color:#e6ebf4}
+form{display:flex;gap:10px;margin:28px 0 38px;padding:8px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}input{min-width:0;flex:1;padding:13px;border:0;outline:0;background:transparent;color:inherit;font:inherit}input::placeholder{color:#78849a}button{padding:0 22px;border:0;border-radius:11px;background:var(--lime);color:#10151d;font:inherit;font-weight:800;cursor:pointer}.section{display:flex;justify-content:space-between;gap:14px;margin-bottom:13px}.hint{color:#8491a8;font-size:.82rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px}a{color:inherit;text-decoration:none}.tile{min-height:102px;padding:16px;border:1px solid #25314a;border-radius:14px;background:#161e30;transition:.15s}.tile:hover{transform:translateY(-3px);border-color:#a6c653;background:#19243a}.icon{display:grid;place-items:center;width:28px;height:28px;margin-bottom:9px;border-radius:9px;color:var(--lime);background:#c7ed541a;font-weight:800}.tile strong{display:block;margin-bottom:4px}.tile span:last-child{color:var(--muted);font-size:.83rem}.bottom{display:flex;justify-content:space-between;gap:14px;margin-top:24px;padding-top:16px;border-top:1px solid #202b40;color:#8491a8;font-size:.82rem}kbd{padding:3px 7px;border:1px solid #3b4861;border-radius:6px;color:#dce3ef;background:#171e2e;font:inherit}
+@media(max-width:620px){body{padding:24px 16px}header{margin-bottom:52px}.edition{display:none}.bottom,.clock{flex-wrap:wrap}.bottom{flex-direction:column}}
+</style></head>
+<body><main>
+<header><div class="brand"><span class="mark">P</span><span>POTATOOS</span></div><div class="edition">DEBIAN 13<br>PERSONAL DESKTOP</div></header>
+<div class="eyebrow">● POTATO BROWSER</div><h1><span id="greeting">Good to see you</span><span class="accent">.</span></h1>
+<p class="intro">Search the web, pick up where you left off, or jump to a browser tool.</p>
+<div class="clock"><strong id="time"></strong><span>·</span><span id="date"></span><span>· DuckDuckGo search</span></div>
+<form action="https://duckduckgo.com/" method="get" role="search"><input id="search" name="q" type="search" placeholder="Search the web" aria-label="Search the web" autofocus><button>Search</button></form>
+<div class="section"><strong>Quick links</strong><span class="hint">Privacy controls and handy pages</span></div>
+<section class="grid" aria-label="Browser shortcuts">
+<a class="tile" href="chrome://settings/privacy"><span class="icon">◈</span><strong>Privacy</strong><span>Site permissions and safe browsing</span></a>
+<a class="tile" href="chrome://history/"><span class="icon">◷</span><strong>History</strong><span>Find a page you visited</span></a>
+<a class="tile" href="chrome://downloads/"><span class="icon">↓</span><strong>Downloads</strong><span>Open recent files and transfers</span></a>
+<a class="tile" href="chrome://extensions/"><span class="icon">◇</span><strong>Extensions</strong><span>Manage browser add-ons</span></a>
+<a class="tile" href="chrome://settings/clearBrowserData"><span class="icon">⌫</span><strong>Clear browsing data</strong><span>Choose what the browser remembers</span></a>
+<a class="tile" href="https://speed.cloudflare.com/"><span class="icon">↗</span><strong>Connection check</strong><span>Run a web speed test</span></a>
+<a class="tile" href="https://www.debian.org/doc/"><span class="icon">i</span><strong>Debian help</strong><span>Official system documentation</span></a>
+<a class="tile" href="https://www.libreoffice.org/"><span class="icon">▦</span><strong>LibreOffice</strong><span>Writer, Calc, and Impress are ready</span></a>
+</section>
+<div class="bottom"><span>PotatoOS · Debian 13 · Chromium</span><span>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to focus search.</span></div>
+</main>
+<script>
+const hour=new Date().getHours();
+document.getElementById("greeting").textContent=hour<12?"Good morning":(hour<18?"Good afternoon":"Good evening");
+document.getElementById("time").textContent=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"}).format(new Date());
+document.getElementById("date").textContent=new Intl.DateTimeFormat(undefined,{weekday:"long",month:"long",day:"numeric"}).format(new Date());
+document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();document.getElementById("search").focus();}});
+</script></body></html>

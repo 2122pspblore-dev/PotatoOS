@@ -1,7 +1,7 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Potato Chromium
+Name=Potato Browser
 GenericName=Web Browser
 Comment=Browse with PotatoOS settings and start page
 Exec=/usr/local/bin/potato-browser %U
@@ -11,4 +11,3 @@ Categories=Network;WebBrowser;
 StartupNotify=true
 StartupWMClass=PotatoChromium
 MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
-

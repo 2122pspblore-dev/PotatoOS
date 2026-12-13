@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=PotatoOS Hub
+GenericName=Desktop Control Center
+Comment=Open your apps, settings, games, and system tools
+Exec=/usr/local/bin/potato-hub
+Icon=applications-system
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

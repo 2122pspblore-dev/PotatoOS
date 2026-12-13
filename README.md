@@ -58,3 +58,12 @@ The resulting appliance is written to `dist/PotatoOS.ova`.
 - `scripts/build-iso.sh` builds the live installer ISO.
 - `scripts/build-ova.sh` builds the VirtualBox appliance.
 - `.github/workflows/` builds and publishes ISO and OVA artifacts.
+
+
+## PotatoOS desktop refresh
+
+The desktop now defaults to the Arc Dark theme, Papirus Dark icons, and a custom PotatoOS wallpaper. PotatoOS Hub has quick launch buttons for the browser, potatoPtimzer, Doge AI, Lutris, Wine setup, software store, desktop settings, sound mixer, btop, and Fastfetch. New live and installed users get desktop launchers for PotatoOS apps and LibreOffice.
+
+The browser start page adds a clock, DuckDuckGo search, and shortcuts to privacy settings, history, downloads, extensions, browsing-data cleanup, a connection check, and Debian documentation.
+
+The image includes btop and Fastfetch for system monitoring and hardware information, PipeWire audio with a volume mixer, and zram-tools configured for compressed swap on demand using up to 25% of RAM.

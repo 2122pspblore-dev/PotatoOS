@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+wallpaper=/usr/share/backgrounds/potatoos/potatoos-night.svg
+marker="$HOME/.config/potatoos/desktop-branding-applied"
+[ -e "$marker" ] && exit 0
+[ -r "$wallpaper" ] || exit 0
+tries=0
+while [ "$tries" -lt 30 ]; do
+    if xfconf-query -c xfce4-desktop -l >/dev/null 2>&1; then break; fi
+    tries=$((tries + 1))
+    sleep 1
+done
+properties="$(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -E '^/backdrop/.*/last-image$' || true)"
+if [ -z "$properties" ]; then properties="/backdrop/screen0/monitor0/workspace0/last-image"; fi
+for property in $properties; do
+    if ! xfconf-query -c xfce4-desktop -p "$property" -s "$wallpaper" >/dev/null 2>&1; then
+        xfconf-query -c xfce4-desktop -p "$property" --create -t string -s "$wallpaper" >/dev/null 2>&1 || continue
+    fi
+    style="$(printf '%s\n' "$property" | sed 's|/last-image$|/image-style|')"
+    xfconf-query -c xfce4-desktop -p "$style" -s 5 >/dev/null 2>&1 ||
+        xfconf-query -c xfce4-desktop -p "$style" --create -t int -s 5 >/dev/null 2>&1 || true
+done
+mkdir -p "$(dirname "$marker")"
+touch "$marker"

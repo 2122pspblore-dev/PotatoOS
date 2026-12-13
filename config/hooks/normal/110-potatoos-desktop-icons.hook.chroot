@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+desktop=/etc/skel/Desktop
+mkdir -p "$desktop"
+launchers="
+potato-hub.desktop
+potato-browser.desktop
+potato-optimizer.desktop
+doge-ai.desktop
+potato-customize.desktop
+potato-notes.desktop
+potato-task-manager.desktop
+wine-configuration.desktop
+org.gnome.Software.desktop
+lutris.desktop
+pavucontrol.desktop
+libreoffice-writer.desktop
+libreoffice-calc.desktop
+libreoffice-impress.desktop
+"
+for launcher in $launchers; do
+    source="/usr/share/applications/$launcher"
+    if [ -f "$source" ]; then
+        cp "$source" "$desktop/$launcher"
+        chmod 0755 "$desktop/$launcher"
+    fi
+done
