@@ -173,6 +173,29 @@ jobs:
                   raise SystemExit("Could not expose Syslinux file to live-build: " + str(link))
           PY
 
+      - name: Add Debian ISOLINUX compatibility archive
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          # live-build's Debian-mode Syslinux helper unconditionally extracts
+          # binary/isolinux/bootlogo, but does not create it outside Ubuntu mode.
+          # Supply a valid empty SVR4/newc cpio archive; live-build repacks it
+          # with the actual menu theme later in the same build stage.
+          fields = [
+              0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+              len(b"TRAILER!!!\\0"), 0,
+          ]
+          header = b"070701" + b"".join(f"{value:08X}".encode("ascii") for value in fields)
+          name = b"TRAILER!!!\\0"
+          archive = header + name
+          archive += b"\\0" * ((-len(archive)) % 4)
+          target = Path("config/bootloaders/isolinux/bootlogo")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_bytes(archive)
+          print(f"Created valid empty cpio archive: {target} ({len(archive)} bytes)")
+          PY
+
       - name: Build ISO
         run: sudo bash scripts/build-iso.sh
 
