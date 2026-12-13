@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Potato Connect
+Comment=Pair phones and share files with KDE Connect
+Exec=kdeconnect-indicator
+Icon=phone
+Terminal=false
+Categories=Network;FileTransfer;

@@ -11,9 +11,10 @@ lb config noauto \
   --archive-areas "main contrib non-free non-free-firmware" \
   --debian-installer live \
   --debian-installer-gui true \
+  --uefi-secure-boot enable \
   --apt-recommends true \
   --security false \
   --initsystem systemd \
   --iso-application "PotatoOS" \
   --iso-volume "POTATOOS" \
-  --bootappend-live "boot=live components username=potatoos hostname=potatoos"
+  --bootappend-live "boot=live components username=potatoos hostname=potatoos apparmor=1 security=apparmor"

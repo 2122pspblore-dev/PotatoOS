@@ -48,10 +48,50 @@ python3-psutil
 gir1.2-gtk-3.0
 power-profiles-daemon
 lm-sensors
+smartmontools
+upower
+gnome-disk-utility
 curl
 wget
 git
+git-cola
+gh
 ca-certificates
+# Networking, Bluetooth, VPN, and phone sharing
+network-manager-openvpn-gnome
+network-manager-openvpn
+wireguard-tools
+bluez
+blueman
+kdeconnect
+# Firewall, app permissions, encryption, and malware scanning
+ufw
+gufw
+apparmor
+apparmor-utils
+cryptsetup
+cryptsetup-initramfs
+lvm2
+flatseal
+clamav
+clamav-freshclam
+clamtk
+unattended-upgrades
+# Lightweight development and local virtualization tools
+python3-venv
+pipx
+nodejs
+npm
+geany
+virt-manager
+qemu-system-x86
+libvirt-daemon-system
+libvirt-clients
+podman
+podman-compose
+uidmap
+slirp4netns
+fuse-overlayfs
 # Live memory, audio, and system monitoring tools
 btop
 fastfetch
@@ -63,6 +103,9 @@ librsvg2-common
 efibootmgr
 os-prober
 grub-efi-amd64-bin
+shim-signed
+grub-efi-amd64-signed
+mokutil
 # Fonts, themes, media, and hardware support
 fonts-liberation
 fonts-noto-color-emoji

@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import json
+import os
+import time
 from pathlib import Path
 
 import gi
@@ -64,6 +67,53 @@ def temperature_status() -> str:
     return "Unavailable in this VM"
 
 
+def battery_status() -> tuple[str, bool | None]:
+    try:
+        battery = psutil.sensors_battery()
+    except (AttributeError, OSError):
+        battery = None
+    if battery is None:
+        return "Battery: Not reported by hardware", None
+    state = "plugged in" if battery.power_plugged else "on battery"
+    remaining = ""
+    if battery.secsleft > 0 and not battery.power_plugged:
+        hours, seconds = divmod(int(battery.secsleft), 3600)
+        minutes = seconds // 60
+        remaining = f" · about {hours}h {minutes}m left"
+    return f"Battery: {battery.percent:.0f}% · {state}{remaining}", battery.power_plugged
+
+
+def fan_status() -> str:
+    try:
+        sensors = psutil.sensors_fans()
+    except (AttributeError, OSError):
+        sensors = {}
+    readings = [
+        f"{name} {fan.current:.0f} RPM"
+        for name, values in sensors.items()
+        for fan in values
+        if fan.current is not None
+    ]
+    return "; ".join(readings) if readings else "Unavailable on this hardware or VM"
+
+
+def network_rates(previous: psutil._common.snetio | None, elapsed: float) -> tuple[str, psutil._common.snetio]:
+    current = psutil.net_io_counters()
+    if previous is None or elapsed <= 0:
+        return "Network: Measuring…", current
+    down = max(0, current.bytes_recv - previous.bytes_recv) / elapsed
+    up = max(0, current.bytes_sent - previous.bytes_sent) / elapsed
+
+    def speed(value: float) -> str:
+        if value >= 1024 * 1024:
+            return f"{value / (1024 * 1024):.1f} MiB/s"
+        if value >= 1024:
+            return f"{value / 1024:.0f} KiB/s"
+        return f"{value:.0f} B/s"
+
+    return f"Network: ↓ {speed(down)}  ↑ {speed(up)}", current
+
+
 class PotatoOptimizer(Gtk.Window):
     def __init__(self) -> None:
         super().__init__(title="potatoPtimzer")
@@ -71,6 +121,11 @@ class PotatoOptimizer(Gtk.Window):
         self.set_border_width(18)
         self.set_position(Gtk.WindowPosition.CENTER)
         self._apply_style()
+        self.settings_path = Path.home() / ".config/potatoos/optimizer.json"
+        self.auto_power = self._load_auto_power()
+        self.net_previous = psutil.net_io_counters()
+        self.net_sample_time = time.monotonic()
+        self.refresh_count = 0
 
         shell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         self.add(shell)
@@ -154,18 +209,35 @@ class PotatoOptimizer(Gtk.Window):
         info = self._card()
         self.temperature_label = Gtk.Label(label="Temperature: checking…")
         self.gpu_label = Gtk.Label(label="GPU: checking…")
+        self.battery_label = Gtk.Label(label="Battery: checking…")
+        self.fan_label = Gtk.Label(label="Fan speed: checking…")
+        self.network_label = Gtk.Label(label="Network: measuring…")
+        self.disk_health_label = Gtk.Label(label="Drive health: open Disks for SMART status")
         self.temperature_label.set_xalign(0)
         self.gpu_label.set_xalign(0)
+        self.battery_label.set_xalign(0)
+        self.fan_label.set_xalign(0)
+        self.network_label.set_xalign(0)
+        self.disk_health_label.set_xalign(0)
         info.pack_start(self.temperature_label, False, False, 0)
         info.pack_start(self.gpu_label, False, False, 0)
+        info.pack_start(self.battery_label, False, False, 0)
+        info.pack_start(self.fan_label, False, False, 0)
+        info.pack_start(self.network_label, False, False, 0)
+        info.pack_start(self.disk_health_label, False, False, 0)
+        disks_button = Gtk.Button(label="Open drive health and encryption tools")
+        disks_button.set_halign(Gtk.Align.START)
+        disks_button.connect("clicked", lambda *_args: self._launch_command(["gnome-disks"]))
+        info.pack_start(disks_button, False, False, 0)
         page.pack_start(info, False, False, 0)
 
         process_card = self._card()
         title = Gtk.Label(label="Top processes")
         title.set_xalign(0)
         process_card.pack_start(title, False, False, 0)
-        self.process_store = Gtk.ListStore(int, str, str, str)
+        self.process_store = Gtk.ListStore(int, str, str, str, int)
         tree = Gtk.TreeView(model=self.process_store)
+        self.process_tree = tree
         for title_text, column, expand in [
             ("PID", 0, False), ("Process", 1, True), ("CPU", 2, False), ("Memory", 3, False),
         ]:
@@ -178,6 +250,14 @@ class PotatoOptimizer(Gtk.Window):
         scroller.set_min_content_height(240)
         scroller.add(tree)
         process_card.pack_start(scroller, True, True, 0)
+        stop_button = Gtk.Button(label="Stop selected app")
+        stop_button.set_halign(Gtk.Align.START)
+        stop_button.connect("clicked", self._stop_selected_process)
+        process_card.pack_start(stop_button, False, False, 0)
+        process_note = Gtk.Label(label="Only apps owned by your signed-in user can be stopped here.")
+        process_note.get_style_context().add_class("muted")
+        process_note.set_xalign(0)
+        process_card.pack_start(process_note, False, False, 0)
         page.pack_start(process_card, True, True, 0)
         return page
 
@@ -194,6 +274,9 @@ class PotatoOptimizer(Gtk.Window):
         for profile in ("balanced", "performance", "power-saver"):
             self.profile_box.append(profile, profile.replace("-", " ").title())
         self.profile_box.set_active_id("balanced")
+        self.auto_power_button = Gtk.CheckButton(label="Automatically use power saver on battery")
+        self.auto_power_button.set_active(self.auto_power)
+        self.auto_power_button.connect("toggled", self._toggle_auto_power)
         apply_button = Gtk.Button(label="Apply profile")
         apply_button.connect("clicked", self._set_profile)
         self.profile_status = Gtk.Label(label="")
@@ -201,6 +284,7 @@ class PotatoOptimizer(Gtk.Window):
         card.pack_start(title, False, False, 0)
         card.pack_start(description, False, False, 0)
         card.pack_start(self.profile_box, False, False, 0)
+        card.pack_start(self.auto_power_button, False, False, 0)
         card.pack_start(apply_button, False, False, 0)
         card.pack_start(self.profile_status, False, False, 0)
         page.pack_start(card, False, False, 0)
@@ -232,6 +316,64 @@ class PotatoOptimizer(Gtk.Window):
         notice.pack_start(notice_label, False, False, 0)
         page.pack_start(notice, False, False, 0)
         return page
+
+    def _load_auto_power(self) -> bool:
+        try:
+            settings = json.loads(self.settings_path.read_text())
+            return bool(settings.get("automatic_battery_saver", True))
+        except (OSError, ValueError, TypeError):
+            return True
+
+    def _toggle_auto_power(self, button: Gtk.CheckButton) -> None:
+        self.auto_power = button.get_active()
+        try:
+            self.settings_path.parent.mkdir(parents=True, exist_ok=True)
+            self.settings_path.write_text(json.dumps({"automatic_battery_saver": self.auto_power}, indent=2) + "\n")
+        except OSError:
+            pass
+
+    @staticmethod
+    def _launch_command(command: list[str]) -> None:
+        try:
+            subprocess.Popen(command, start_new_session=True)
+        except OSError:
+            return
+
+    def _stop_selected_process(self, _button: Gtk.Button) -> None:
+        selection = self.process_tree.get_selection()
+        model, tree_iter = selection.get_selected()
+        if tree_iter is None:
+            self.profile_status.set_text("Select one of your apps in the process list first.")
+            return
+        pid = model.get_value(tree_iter, 0)
+        owner_uid = model.get_value(tree_iter, 4)
+        if owner_uid != os.getuid() or pid == os.getpid():
+            self.profile_status.set_text("For safety, system and other-user processes cannot be stopped here.")
+            return
+        name = model.get_value(tree_iter, 1)
+        dialog = Gtk.MessageDialog(
+            transient_for=self,
+            flags=Gtk.DialogFlags.MODAL,
+            message_type=Gtk.MessageType.WARNING,
+            buttons=Gtk.ButtonsType.CANCEL,
+            text=f"Stop {name}?",
+        )
+        dialog.format_secondary_text("The app may lose unsaved work. PotatoOS will not stop system processes.")
+        dialog.add_button("Stop app", Gtk.ResponseType.ACCEPT)
+        response = dialog.run()
+        dialog.destroy()
+        if response != Gtk.ResponseType.ACCEPT:
+            return
+        try:
+            process = psutil.Process(pid)
+            if process.uids().real != os.getuid():
+                self.profile_status.set_text("That process is no longer owned by your user.")
+                return
+            process.terminate()
+            self.profile_status.set_text(f"Asked {name} to close.")
+            selection.unselect_all()
+        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+            self.profile_status.set_text("The app has already closed or could not be stopped.")
 
     def _launch_gamemode(self, _button: Gtk.Button) -> None:
         dialog = Gtk.FileChooserNative.new(
@@ -284,6 +426,8 @@ class PotatoOptimizer(Gtk.Window):
         return page
 
     def _set_profile(self, _button: Gtk.Button) -> None:
+        if self.auto_power_button.get_active():
+            self.auto_power_button.set_active(False)
         profile = self.profile_box.get_active_id()
         if not profile:
             return
@@ -323,20 +467,48 @@ class PotatoOptimizer(Gtk.Window):
         self.disk_bar.set_fraction(disk.percent / 100)
         self.temperature_label.set_text(f"Temperature: {temperature_status()}")
         self.gpu_label.set_text(f"GPU: {gpu_status()}")
+        battery_text, plugged_in = battery_status()
+        self.battery_label.set_text(battery_text)
+        self.fan_label.set_text(f"Fan speed: {fan_status()}")
+        now = time.monotonic()
+        network_text, self.net_previous = network_rates(self.net_previous, now - self.net_sample_time)
+        self.network_label.set_text(network_text)
+        self.net_sample_time = now
+        self.disk_health_label.set_text(
+            "Drive health: SMART tools are ready; open Disks (USB and VM drives may hide health data)"
+            if shutil.which("smartctl") else "Drive health: open Disks to inspect available drive health data"
+        )
+        self.refresh_count += 1
+        if self.auto_power and plugged_in is not None and self.refresh_count % 30 == 0:
+            target_profile = "balanced" if plugged_in else "power-saver"
+            current_profile = command_output(["powerprofilesctl", "get"])
+            if current_profile != target_profile:
+                try:
+                    subprocess.run(
+                        ["powerprofilesctl", "set", target_profile],
+                        check=True, capture_output=True, text=True, timeout=8,
+                    )
+                    self.profile_status.set_text(f"Automatic profile: {target_profile.replace('-', ' ')}")
+                except (OSError, subprocess.SubprocessError):
+                    pass
 
         rows = []
-        for process in psutil.process_iter(["pid", "name", "memory_percent"]):
+        for process in psutil.process_iter(["pid", "name", "memory_percent", "uids"]):
             try:
+                uids = process.info["uids"]
                 rows.append((
                     process.info["pid"], process.info["name"] or "unknown",
                     process.cpu_percent(interval=None), process.info["memory_percent"] or 0.0,
+                    uids.real if uids else -1,
                 ))
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
                 continue
         rows.sort(key=lambda row: row[2], reverse=True)
-        self.process_store.clear()
-        for pid, name, cpu_percent, memory_percent in rows[:12]:
-            self.process_store.append((pid, name[:52], f"{cpu_percent:.1f}%", f"{memory_percent:.1f}%"))
+        _model, selected = self.process_tree.get_selection().get_selected()
+        if selected is None:
+            self.process_store.clear()
+            for pid, name, cpu_percent, memory_percent, owner_uid in rows[:12]:
+                self.process_store.append((pid, name[:52], f"{cpu_percent:.1f}%", f"{memory_percent:.1f}%", owner_uid))
         return True
 
     def _on_destroy(self, *_args: object) -> None:

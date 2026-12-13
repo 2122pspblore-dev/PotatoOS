@@ -1,14 +1,6 @@
-name: Build PotatoOS OVA
+name: Rebuild PotatoOS VirtualBox machine
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "config/**"
-      - "scripts/build-ova.sh"
-      - "scripts/provision-guest.sh"
-      - "scripts/write-ovf.py"
-      - ".github/workflows/build-ova.yml"
   workflow_dispatch:
 
 permissions:
@@ -16,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Debian 13 VirtualBox appliance
+    name: Build Debian 13 VirtualBox machine
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -29,7 +21,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             cloud-image-utils openssh-client qemu-system-x86 qemu-utils python3 tar
 
-      - name: Build OVA
+      - name: Build machine disk image
         run: bash scripts/build-ova.sh
 
       - name: Install VirtualBox command-line tools
@@ -52,19 +44,10 @@ jobs:
           test -f "$GITHUB_WORKSPACE/dist/vbox/PotatoOS/PotatoOS.vbox"
           find "$GITHUB_WORKSPACE/dist/vbox/PotatoOS" -maxdepth 2 -type f -print
 
-      - name: Publish appliance artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: potatoOS-ova
-          path: dist/PotatoOS.ova
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
-
       - name: Publish VirtualBox machine artifact
         uses: actions/upload-artifact@v4
         with:
-          name: potatoOS-vbox
+          name: PotatoOS-v3-VirtualBox
           path: dist/vbox/PotatoOS/
           if-no-files-found: error
           retention-days: 14

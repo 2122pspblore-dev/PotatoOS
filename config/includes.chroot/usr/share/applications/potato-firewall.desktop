@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Potato Firewall
+Comment=Manage inbound and outbound network rules
+Exec=gufw
+Icon=security-high
+Terminal=false
+Categories=System;Security;

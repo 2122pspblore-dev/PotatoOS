@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Potato Developer
+Comment=Open the Geany code editor
+Exec=geany
+Icon=applications-development
+Terminal=false
+Categories=Development;IDE;

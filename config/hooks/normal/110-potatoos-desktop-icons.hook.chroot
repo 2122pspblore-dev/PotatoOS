@@ -17,6 +17,20 @@ pavucontrol.desktop
 libreoffice-writer.desktop
 libreoffice-calc.desktop
 libreoffice-impress.desktop
+potato-firewall.desktop
+potato-network.desktop
+potato-connect.desktop
+potato-developer.desktop
+potato-machines.desktop
+potato-antivirus.desktop
+potato-permissions.desktop
+potato-privacy.desktop
+org.gnome.DiskUtility.desktop
+geany.desktop
+git-cola.desktop
+virt-manager.desktop
+kdeconnect.desktop
+blueman-manager.desktop
 "
 for launcher in $launchers; do
     source="/usr/share/applications/$launcher"

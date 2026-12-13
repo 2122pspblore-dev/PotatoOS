@@ -3,6 +3,16 @@ set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 
+retry_apt() {
+  local attempt=1
+  until "$@"; do
+    if [[ "$attempt" -ge 3 ]]; then return 1; fi
+    echo "APT operation failed on attempt $attempt; retrying in 5 seconds."
+    sleep 5
+    attempt=$((attempt + 1))
+  done
+}
+
 # Enable Debian's official sections used by Wine, firmware, and VirtualBox tools.
 for source_file in /etc/apt/sources.list.d/debian.sources; do
   if [[ -f "$source_file" ]]; then
@@ -10,26 +20,34 @@ for source_file in /etc/apt/sources.list.d/debian.sources; do
   fi
 done
 
-apt-get update
-apt-get -y full-upgrade
+retry_apt apt-get update
+retry_apt apt-get -y full-upgrade
 dpkg --add-architecture i386
-apt-get update
+retry_apt apt-get update
 
 mapfile -t packages < <(sed -E 's/#.*//' /root/potatoos-package-list | awk 'NF { print $1 }')
-apt-get install -y --no-install-recommends "${packages[@]}" wine32:i386
+retry_apt apt-get install -y --no-install-recommends "${packages[@]}" wine32:i386
 
 # Make Flathub available to all users in the installed system.
 flatpak remote-add --system --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 
 # Guest additions improve resizing and pointer integration when available.
 if apt-cache show virtualbox-guest-x11 >/dev/null 2>&1; then
-  apt-get install -y --no-install-recommends virtualbox-guest-utils virtualbox-guest-x11 || \
+  retry_apt apt-get install -y --no-install-recommends virtualbox-guest-utils virtualbox-guest-x11 || \
     echo 'VirtualBox guest tools could not be installed; using the virtual graphics adapter.'
 fi
 
 cp -a /root/rootfs/. /
 chmod 0755 /usr/local/bin/potato-browser /usr/local/bin/potato-optimizer /usr/local/bin/doge-ai
+chmod 0755 /usr/local/bin/potato-hub /usr/local/bin/potato-privacy
+chmod 0755 /usr/local/sbin/potatoos-firewall-setup
 systemctl enable lightdm NetworkManager power-profiles-daemon
+for unit in apparmor.service bluetooth.service libvirtd.service apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service; do
+  systemctl enable "$unit" >/dev/null 2>&1 || true
+done
+mkdir -p /etc/systemd/system/multi-user.target.wants
+ln -sf ../potatoos-firewall-setup.service \
+  /etc/systemd/system/multi-user.target.wants/potatoos-firewall-setup.service
 systemctl set-default graphical.target
 
 if ! getent group nopasswdlogin >/dev/null; then
@@ -39,7 +57,48 @@ if ! id potatoos >/dev/null 2>&1; then
   useradd --create-home --shell /bin/bash potatoos
 fi
 usermod -aG audio,video,netdev,nopasswdlogin potatoos
+for group in kvm libvirt; do
+  if getent group "$group" >/dev/null; then usermod -aG "$group" potatoos; fi
+done
+if ! grep -q '^potatoos:' /etc/subuid; then usermod --add-subuids 200000-265535 potatoos; fi
+if ! grep -q '^potatoos:' /etc/subgid; then usermod --add-subgids 200000-265535 potatoos; fi
 install -d -o potatoos -g potatoos -m 0755 /home/potatoos/Desktop
+desktop_launchers="
+potato-hub.desktop
+potato-browser.desktop
+potato-optimizer.desktop
+doge-ai.desktop
+potato-customize.desktop
+potato-notes.desktop
+potato-task-manager.desktop
+wine-configuration.desktop
+org.gnome.Software.desktop
+lutris.desktop
+pavucontrol.desktop
+libreoffice-writer.desktop
+libreoffice-calc.desktop
+libreoffice-impress.desktop
+potato-firewall.desktop
+potato-network.desktop
+potato-connect.desktop
+potato-developer.desktop
+potato-machines.desktop
+potato-antivirus.desktop
+potato-permissions.desktop
+potato-privacy.desktop
+org.gnome.DiskUtility.desktop
+geany.desktop
+git-cola.desktop
+virt-manager.desktop
+kdeconnect.desktop
+blueman-manager.desktop
+"
+for launcher in $desktop_launchers; do
+  if [ -f "/usr/share/applications/$launcher" ]; then
+    install -m 0755 -o potatoos -g potatoos \
+      "/usr/share/applications/$launcher" "/home/potatoos/Desktop/$launcher"
+  fi
+done
 cat > /home/potatoos/Desktop/set-password.desktop <<'DESKTOP'
 [Desktop Entry]
 Type=Application

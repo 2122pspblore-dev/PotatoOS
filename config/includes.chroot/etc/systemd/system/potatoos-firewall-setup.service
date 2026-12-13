@@ -1,0 +1,13 @@
+[Unit]
+Description=Set up the PotatoOS firewall on first boot
+After=local-fs.target
+Before=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/potatoos-firewall-setup
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

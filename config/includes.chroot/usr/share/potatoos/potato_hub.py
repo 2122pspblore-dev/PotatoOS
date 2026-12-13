@@ -17,12 +17,28 @@ APPS = [
     ("Sound Mixer", "Adjust output and app volume", "audio-volume-high", ["pavucontrol"]),
     ("Live Monitor", "Explore processes with btop", "utilities-system-monitor", ["xfce4-terminal", "--hold", "--execute", "btop"]),
     ("System Snapshot", "See hardware info with Fastfetch", "computer", ["xfce4-terminal", "--hold", "--execute", "fastfetch"]),
+    ("Startup Apps", "Choose what starts when you sign in", "preferences-system-session", ["xfce4-session-settings"]),
+    ("Potato Firewall", "Review your network firewall rules", "security-high", ["gufw"]),
+    ("App Permissions", "Review Flatpak app access", "application-x-executable", ["flatseal"]),
+    ("Malware Scan", "Scan selected files with ClamTk", "security-high", ["clamtk"]),
+    ("Privacy Dashboard", "Browser, app permissions, firewall, and scans", "security-high", ["/usr/local/bin/potato-privacy"]),
+    ("Disk Health & Encryption", "Inspect drives and set up encryption", "drive-harddisk", ["gnome-disks"]),
+    ("Network & DNS", "Manage Wi-Fi, Ethernet, VPN, and DNS", "network-workgroup", ["nm-connection-editor"]),
+    ("Bluetooth", "Pair and manage Bluetooth devices", "bluetooth", ["blueman-manager"]),
+    ("Phone & File Share", "Pair a phone and send files nearby", "phone", ["kdeconnect-indicator"]),
+    ("Git Client", "Browse repositories with Git Cola", "git", ["git-cola"]),
+    ("GitHub Tools", "Use GitHub CLI from the terminal", "applications-development", ["xfce4-terminal", "--hold", "--execute", "gh"]),
+    ("Code Editor", "Edit code with Geany", "applications-development", ["geany"]),
+    ("Virtual Machines", "Create and manage virtual machines", "computer", ["virt-manager"]),
+    ("Containers", "Inspect rootless Podman containers", "applications-system", ["xfce4-terminal", "--hold", "--execute", "podman", "ps", "--all"]),
+    ("Developer Terminal", "Use Git, Python, Node.js, or Podman", "utilities-terminal", ["xfce4-terminal"]),
+    ("Security Updates", "Open Software to review updates", "system-software-update", ["gnome-software"]),
 ]
 
 class Hub(Gtk.Window):
     def __init__(self):
         super().__init__(title="PotatoOS Hub")
-        self.set_default_size(980, 740)
+        self.set_default_size(980, 760)
         self.set_border_width(22)
         self.set_position(Gtk.WindowPosition.CENTER)
         screen = Gdk.Screen.get_default()
@@ -60,7 +76,10 @@ class Hub(Gtk.Window):
         root.pack_start(self.status, False, False, 0)
 
         grid = Gtk.Grid(column_spacing=12, row_spacing=12)
-        root.pack_start(grid, True, True, 0)
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.add(grid)
+        root.pack_start(scroller, True, True, 0)
         for index, (name, description, icon, command) in enumerate(APPS):
             button = Gtk.Button()
             button.set_size_request(250, 104)

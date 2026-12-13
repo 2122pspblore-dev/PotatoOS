@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Potato Network
+Comment=Manage Wi-Fi, Ethernet, VPN, and DNS
+Exec=nm-connection-editor
+Icon=network-workgroup
+Terminal=false
+Categories=Network;Settings;

@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+marker=/var/lib/potatoos/firewall-ready
+[ -e "$marker" ] && exit 0
+
+ufw --force reset
+ufw default deny incoming
+ufw default allow outgoing
+ufw default deny routed
+
+# KDE Connect file sharing remains available to devices on private home LANs.
+for subnet in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+    ufw allow from "$subnet" to any port 1714:1764 proto tcp
+    ufw allow from "$subnet" to any port 1714:1764 proto udp
+done
+for subnet in fc00::/7 fe80::/10; do
+    ufw allow from "$subnet" to any port 1714:1764 proto tcp
+    ufw allow from "$subnet" to any port 1714:1764 proto udp
+done
+
+ufw --force enable
+install -d -m 0755 /var/lib/potatoos
+touch "$marker"

@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+chmod 0755 /usr/local/sbin/potatoos-firewall-setup
+mkdir -p /etc/systemd/system/multi-user.target.wants
+ln -sf ../potatoos-firewall-setup.service \
+    /etc/systemd/system/multi-user.target.wants/potatoos-firewall-setup.service
+
+# Enable Debian's regular package-list refresh and unattended security updates.
+systemctl --root=/ enable apparmor.service apt-daily.timer apt-daily-upgrade.timer \
+    >/dev/null 2>&1 || true

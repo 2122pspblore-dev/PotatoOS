@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Privacy Dashboard
+Comment=Review browser privacy, app access, firewall, and scans
+Exec=/usr/local/bin/potato-privacy
+Icon=security-high
+Terminal=false
+Categories=System;Settings;Security;
+StartupNotify=true

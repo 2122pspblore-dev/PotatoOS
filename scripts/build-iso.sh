@@ -11,6 +11,7 @@ chmod +x auto/config \
   config/includes.chroot/usr/local/bin/potato-browser \
   config/includes.chroot/usr/local/bin/doge-ai \
   config/includes.chroot/usr/local/bin/potato-hub \
+  config/includes.chroot/usr/local/bin/potato-privacy \
   config/includes.chroot/usr/local/bin/potatoos-desktop-branding \
   config/hooks/normal/*.hook.chroot
 mkdir -p build

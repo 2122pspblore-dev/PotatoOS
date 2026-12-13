@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=App Permissions
+Comment=Review Flatpak app access and permissions
+Exec=flatseal
+Icon=application-x-executable
+Terminal=false
+Categories=System;Settings;Security;

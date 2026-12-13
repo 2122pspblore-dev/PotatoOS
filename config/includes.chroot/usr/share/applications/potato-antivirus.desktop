@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Potato Scan
+Comment=Scan files for malware with ClamTk
+Exec=clamtk
+Icon=security-high
+Terminal=false
+Categories=System;Security;
