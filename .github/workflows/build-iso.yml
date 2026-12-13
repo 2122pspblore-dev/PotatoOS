@@ -16,7 +16,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    container: debian:trixie
+    container:
+      image: debian:trixie
+      options: --privileged
     steps:
       - name: Check out PotatoOS
         uses: actions/checkout@v4
