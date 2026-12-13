@@ -184,12 +184,12 @@ jobs:
           # with the actual menu theme later in the same build stage.
           fields = [
               0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
-              len(b"TRAILER!!!\\0"), 0,
+              len(b"TRAILER!!!") + 1, 0,
           ]
           header = b"070701" + b"".join(f"{value:08X}".encode("ascii") for value in fields)
-          name = b"TRAILER!!!\\0"
+          name = b"TRAILER!!!" + bytes([0])
           archive = header + name
-          archive += b"\\0" * ((-len(archive)) % 4)
+          archive += bytes([0]) * ((-len(archive)) % 4)
           target = Path("config/bootloaders/isolinux/bootlogo")
           target.parent.mkdir(parents=True, exist_ok=True)
           target.write_bytes(archive)
