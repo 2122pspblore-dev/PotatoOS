@@ -23,7 +23,7 @@ jobs:
       - name: Install live-build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso             isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin
+          sudo apt-get install -y live-build debootstrap squashfs-tools xorriso cpio isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin
 
       - name: Patch Ubuntu live-build for Debian Trixie
         run: |
@@ -177,27 +177,34 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import subprocess
 
-          # live-build's Debian-mode Syslinux helper unconditionally extracts
-          # binary/isolinux/bootlogo, but does not create it outside Ubuntu mode.
-          # Supply a valid empty SVR4/newc cpio archive; live-build repacks it
-          # with the actual menu theme later in the same build stage.
-          fields = [
-              0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
-              len(b"TRAILER!!!") + 1, 0,
-          ]
+          # Older Ubuntu live-build expects this archive outside Ubuntu mode.
+          # Use a valid empty SVR4/newc archive so the helper can repack it.
+          trailer = b"TRAILER!!!" + bytes((0,))
+          fields = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, len(trailer), 0]
           header = b"070701" + b"".join(f"{value:08X}".encode("ascii") for value in fields)
-          name = b"TRAILER!!!" + bytes([0])
-          archive = header + name
-          archive += bytes([0]) * ((-len(archive)) % 4)
+          archive = header + trailer
+          archive += bytes((-len(archive)) % 4)
+          if len(archive) != 124:
+              raise SystemExit(f"Unexpected empty cpio size: {len(archive)}")
+          subprocess.run(["cpio", "-t"], input=archive, check=True)
+
           target = Path("config/bootloaders/isolinux/bootlogo")
           target.parent.mkdir(parents=True, exist_ok=True)
           target.write_bytes(archive)
-          print(f"Created valid empty cpio archive: {target} ({len(archive)} bytes)")
+          print(f"Created and validated empty cpio archive: {target} ({len(archive)} bytes)")
           PY
 
       - name: Build ISO
         run: sudo bash scripts/build-iso.sh
+
+      - name: Verify UEFI boot entry
+        run: |
+          ISO="$(find . -maxdepth 1 -type f -name '*.hybrid.iso' -print -quit)"
+          test -n "$ISO"
+          xorriso -indev "$ISO" -report_el_torito plain 2>&1 | tee "$RUNNER_TEMP/torito-report.txt"
+          grep -Eiq 'UEFI|EFI' "$RUNNER_TEMP/torito-report.txt"
 
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
