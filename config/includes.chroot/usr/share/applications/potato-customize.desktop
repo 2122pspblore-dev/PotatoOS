@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Customize PotatoOS
+GenericName=Desktop Settings
+Comment=Change themes, icons, fonts, panels, and desktop behavior
+Exec=xfce4-settings-manager
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;
