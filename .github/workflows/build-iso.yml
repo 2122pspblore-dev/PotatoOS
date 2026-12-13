@@ -31,7 +31,7 @@ jobs:
             if apt-get update && apt-get install -y --no-install-recommends \
               live-build debootstrap squashfs-tools xorriso cpio \
               isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin \
-              shim-signed grub-efi-amd64-signed sbsigntool; then
+              shim-signed grub-efi-amd64-signed sbsigntool mtools; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
@@ -63,7 +63,10 @@ jobs:
           grep -Eiq 'UEFI|EFI' /tmp/torito-report.txt
           mkdir -p /tmp/potatoos-efi-check
           xorriso -osirrox on -indev "$ISO" \
-            -extract /EFI/BOOT/BOOTX64.EFI /tmp/potatoos-efi-check/BOOTX64.EFI
+            -extract /boot/grub/efi.img /tmp/potatoos-efi-check/efi.img
+          mdir -i /tmp/potatoos-efi-check/efi.img ::/EFI/BOOT
+          mcopy -i /tmp/potatoos-efi-check/efi.img \
+            ::/EFI/BOOT/BOOTX64.EFI /tmp/potatoos-efi-check/BOOTX64.EFI
           sbverify --list /tmp/potatoos-efi-check/BOOTX64.EFI
 
       - name: Upload ISO artifact
