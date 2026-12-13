@@ -10,7 +10,9 @@ fi
 
 chmod +x auto/config \
   config/includes.chroot/usr/local/bin/potato-optimizer \
-  config/includes.chroot/usr/local/bin/potato-browser
+  config/includes.chroot/usr/local/bin/potato-browser \
+  config/includes.chroot/usr/local/bin/doge-ai \
+  config/hooks/normal/*.hook.chroot
 mkdir -p build
 lb clean --purge || true
 lb config
@@ -24,4 +26,3 @@ if (("${#images[@]}" == 0)); then
 fi
 cp "${images[0]}" build/PotatoOS-amd64.iso
 echo "Built: $ROOT/build/PotatoOS-amd64.iso"
-
