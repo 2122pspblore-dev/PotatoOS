@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import hashlib,json,os,shutil,subprocess,sys,tarfile,tempfile,urllib.request
+import glob,hashlib,json,os,shutil,subprocess,sys,tarfile,tempfile,urllib.request
 API="https://api.github.com/repos/2122pspblore-dev/PotatoOS/releases/latest"
 def get(url):
  r=urllib.request.Request(url,headers={"User-Agent":"PotatoOS-Updater","Accept":"application/vnd.github+json"})
@@ -23,9 +23,13 @@ def main():
     src=os.path.join(base,n);dst="/"+os.path.relpath(src,root);entries.append((src,dst))
   if not entries: print("The update bundle is empty.",file=sys.stderr);return 5
   backup="/var/backups/potatoos/"+release["tag_name"];os.makedirs(backup,exist_ok=True)
-  old=[d.lstrip("/") for _,d in entries if os.path.isfile(d)]
-  if old:subprocess.run(["tar","-czf",backup+"/previous-files.tar.gz","-C","/",*old],check=True)
+  obsolete=["/usr/share/applications/potato-connect.desktop","/etc/skel/Desktop/potato-connect.desktop","/etc/skel/Desktop/kdeconnect.desktop"]
+  obsolete += glob.glob("/home/*/Desktop/potato-connect.desktop") + glob.glob("/home/*/Desktop/kdeconnect.desktop")
+  old=[d.lstrip("/") for _,d in entries if os.path.isfile(d)] + [d.lstrip("/") for d in obsolete if os.path.isfile(d)]
+  if old:subprocess.run(["tar","-czf",backup+"/previous-files.tar.gz","-C","/",*sorted(set(old))],check=True)
   for src,dst in entries:os.makedirs(os.path.dirname(dst),exist_ok=True);shutil.copy2(src,dst)
+  for path in obsolete:
+   if os.path.isfile(path):os.remove(path)
   p=subprocess.run(["apt-get","update"])
   if p.returncode==0:p=subprocess.run(["apt-get","-y","purge","kdeconnect"])
   if p.returncode==0:p=subprocess.run(["apt-get","-y","full-upgrade"])
