@@ -1,44 +1,200 @@
 #!/usr/bin/env python3
-import json,urllib.request,subprocess,threading
+import json
+import os
+import subprocess
+import threading
+import urllib.request
 import gi
-gi.require_version("Gtk","3.0")
-from gi.repository import Gtk,GLib
-API="https://api.github.com/repos/2122pspblore-dev/PotatoOS/releases/latest"
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, GLib
+
+API = "https://api.github.com/repos/2122pspblore-dev/PotatoOS/releases/latest"
+BUILD_FILE = "/etc/potatoos-build"
+
 class Window(Gtk.Window):
- def __init__(self):
-  super().__init__(title="PotatoOS Update Center");self.set_default_size(620,410);self.set_border_width(24);self.set_position(Gtk.WindowPosition.CENTER)
-  css=Gtk.CssProvider();css.load_from_data(b"window{background:#0b1020;color:#f3f6fb} label.brand{font-size:26px;font-weight:800;color:#c7ed54} label.muted{color:#aab5c8} button{padding:10px;border-radius:10px}")
-  Gtk.StyleContext.add_provider_for_screen(self.get_screen(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-  box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=17);self.add(box)
-  brand=Gtk.Label(label="P O T A T O O S");brand.get_style_context().add_class("brand");brand.set_xalign(0);box.pack_start(brand,False,False,0)
-  heading=Gtk.Label();heading.set_markup("<span size='xx-large' weight='bold'>Update Center</span>");heading.set_xalign(0);box.pack_start(heading,False,False,0)
-  self.status=Gtk.Label(label="Your system is ready to check for updates.");self.status.set_xalign(0);self.status.set_line_wrap(True);self.status.get_style_context().add_class("muted");box.pack_start(self.status,False,False,0)
-  self.channel=Gtk.Label(label="Release channel  ·  Stable");self.channel.set_xalign(0);self.channel.get_style_context().add_class("muted");box.pack_start(self.channel,False,False,0)
-  self.progress=Gtk.ProgressBar();box.pack_start(self.progress,False,False,0)
-  row=Gtk.Box(spacing=12);box.pack_start(row,False,False,0)
-  self.check=Gtk.Button(label="Check for updates");self.check.connect("clicked",self.check_now);row.pack_start(self.check,True,True,0)
-  self.install=Gtk.Button(label="Install update");self.install.set_sensitive(False);self.install.connect("clicked",self.install_now);row.pack_start(self.install,True,True,0)
-  note=Gtk.Label(label="Downloads are verified before installation. Replaced files are backed up in /var/backups/potatoos. Save your work before installing a system update.");note.set_line_wrap(True);note.set_xalign(0);note.get_style_context().add_class("muted");box.pack_end(note,False,False,0);self.release=None
- def check_now(self,*_):
-  self.status.set_text("Checking the PotatoOS release channel…");self.check.set_sensitive(False)
-  def worker():
-   try:
-    req=urllib.request.Request(API,headers={"User-Agent":"PotatoOS-Update-Center"})
-    with urllib.request.urlopen(req,timeout=35) as r:data=json.loads(r.read())
-    ok={"potatoos-update.tar.gz","SHA256SUMS"}<={a["name"] for a in data.get("assets",[])}
-    self.release=data if ok else None
-    GLib.idle_add(self.checked,("Update available: "+data.get("tag_name","new release")) if ok else "No complete update is available yet.",ok)
-   except Exception as e:GLib.idle_add(self.checked,"Could not check for updates: "+str(e),False)
-  threading.Thread(target=worker,daemon=True).start()
- def checked(self,message,ok):
-  self.status.set_text(message);self.install.set_sensitive(ok);self.check.set_sensitive(True);return False
- def install_now(self,*_):
-  if not self.release:return
-  d=Gtk.MessageDialog(transient_for=self,flags=0,message_type=Gtk.MessageType.WARNING,buttons=Gtk.ButtonsType.CANCEL,text="Install "+self.release.get("tag_name","this update")+"?")
-  d.format_secondary_text("Save your work first. The verified update will modify system files and request administrator approval.");d.add_button("Install update",Gtk.ResponseType.OK);answer=d.run();d.destroy()
-  if answer!=Gtk.ResponseType.OK:return
-  self.install.set_sensitive(False);self.check.set_sensitive(False);self.status.set_text("Launching the privileged updater…")
-  subprocess.Popen(["pkexec","/usr/local/sbin/potatoos-update"])
-  self.status.set_text("Updater launched. Follow the administrator prompt and updater output.")
-  self.check.set_sensitive(True)
-w=Window();w.connect("destroy",Gtk.main_quit);w.show_all();Gtk.main()
+    def __init__(self):
+        super().__init__(title="PotatoOS Update Center")
+        self.set_default_size(700, 500)
+        self.set_border_width(28)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.release = None
+        self.installing = False
+        self.current_build = self.read_build()
+
+        css = Gtk.CssProvider()
+        css.load_from_data(b"""
+            window { background: #0a1020; color: #edf2fb; }
+            label.brand { color: #c7ed54; font-size: 16px; font-weight: 900; letter-spacing: 4px; }
+            label.hero { color: #f4f7ff; font-size: 30px; font-weight: 800; }
+            label.muted { color: #a5b2c9; font-size: 13px; }
+            label.status { color: #dce6f4; font-size: 15px; }
+            frame { border: 1px solid #293752; border-radius: 16px; }
+            frame > border { border: 1px solid #293752; border-radius: 16px; }
+            button { padding: 12px 16px; border-radius: 11px; font-weight: 700; }
+            button.suggested-action { background: #c7ed54; color: #101722; }
+            progressbar trough { min-height: 9px; border-radius: 8px; background: #202b40; }
+            progressbar progress { min-height: 9px; border-radius: 8px; background: #c7ed54; }
+        """)
+        Gtk.StyleContext.add_provider_for_screen(self.get_screen(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        self.add(root)
+
+        top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        root.pack_start(top, False, False, 0)
+        brand = Gtk.Label(label="POTATOOS")
+        brand.get_style_context().add_class("brand")
+        brand.set_xalign(0)
+        top.pack_start(brand, True, True, 0)
+        self.channel = Gtk.Label(label="STABLE CHANNEL  •  ONLINE")
+        self.channel.get_style_context().add_class("muted")
+        top.pack_end(self.channel, False, False, 0)
+
+        hero = Gtk.Label(label="Your system. Always fresh.")
+        hero.get_style_context().add_class("hero")
+        hero.set_xalign(0)
+        root.pack_start(hero, False, False, 4)
+
+        self.status = Gtk.Label(label="Connecting to the PotatoOS release channel…")
+        self.status.get_style_context().add_class("status")
+        self.status.set_xalign(0)
+        self.status.set_line_wrap(True)
+        root.pack_start(self.status, False, False, 0)
+
+        card = Gtk.Frame()
+        root.pack_start(card, False, False, 4)
+        details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=9)
+        details.set_border_width(18)
+        card.add(details)
+        self.version = Gtk.Label(label="Installed build: " + self.current_build)
+        self.version.set_xalign(0)
+        self.version.get_style_context().add_class("muted")
+        details.pack_start(self.version, False, False, 0)
+        self.latest = Gtk.Label(label="Latest build: checking…")
+        self.latest.set_xalign(0)
+        self.latest.get_style_context().add_class("muted")
+        details.pack_start(self.latest, False, False, 0)
+        self.progress = Gtk.ProgressBar()
+        self.progress.set_show_text(True)
+        self.progress.set_text("Ready")
+        details.pack_start(self.progress, False, False, 5)
+
+        self.notes = Gtk.Label(label="Updates are downloaded from the official PotatoOS release channel and verified before installation.")
+        self.notes.set_xalign(0)
+        self.notes.set_line_wrap(True)
+        self.notes.get_style_context().add_class("muted")
+        root.pack_start(self.notes, False, False, 0)
+
+        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        root.pack_start(actions, False, False, 0)
+        self.check = Gtk.Button(label="↻  Check again")
+        self.check.connect("clicked", self.check_now)
+        actions.pack_start(self.check, True, True, 0)
+        self.install = Gtk.Button(label="Install update  →")
+        self.install.get_style_context().add_class("suggested-action")
+        self.install.set_sensitive(False)
+        self.install.connect("clicked", self.install_now)
+        actions.pack_start(self.install, True, True, 0)
+
+        footer = Gtk.Label(label="Your files and personal settings are kept. System files are backed up before an update.")
+        footer.get_style_context().add_class("muted")
+        footer.set_xalign(0)
+        root.pack_end(footer, False, False, 0)
+        GLib.idle_add(self.check_now)
+
+    def read_build(self):
+        try:
+            with open(BUILD_FILE, encoding="utf-8") as f:
+                return f.read().strip() or "unknown"
+        except OSError:
+            return "unknown"
+
+    def check_now(self, *_):
+        if self.installing:
+            return
+        self.status.set_text("Checking for the newest PotatoOS release…")
+        self.progress.set_fraction(0)
+        self.progress.set_text("Checking release channel")
+        self.check.set_sensitive(False)
+        self.install.set_sensitive(False)
+
+        def worker():
+            try:
+                request = urllib.request.Request(API, headers={"User-Agent": "PotatoOS-Update-Center", "Accept": "application/vnd.github+json"})
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    release = json.loads(response.read())
+                assets = {asset.get("name") for asset in release.get("assets", [])}
+                complete = {"potatoos-update.tar.gz", "SHA256SUMS"}.issubset(assets)
+                tag = release.get("tag_name", "")
+                installed_tag = "potatoos-" + self.current_build
+                available = complete and tag != installed_tag
+                GLib.idle_add(self.checked, release, available, complete, None)
+            except Exception as error:
+                GLib.idle_add(self.checked, None, False, False, str(error))
+        threading.Thread(target=worker, daemon=True).start()
+
+    def checked(self, release, available, complete, error):
+        self.check.set_sensitive(True)
+        if error:
+            self.status.set_text("Could not reach the update channel. Check your internet connection and try again.")
+            self.latest.set_text("Latest build: unavailable")
+            self.progress.set_text("Connection failed")
+            self.notes.set_text(error)
+            return False
+        if not complete:
+            self.status.set_text("The release channel responded, but its update package is incomplete.")
+            self.latest.set_text("Latest build: incomplete release")
+            self.progress.set_text("Waiting for a complete release")
+            return False
+        self.release = release
+        tag = release.get("tag_name", "unknown")
+        self.latest.set_text("Latest build: " + tag)
+        self.notes.set_text((release.get("body") or "A new PotatoOS release is ready.").strip()[:1200])
+        if available:
+            self.status.set_text("A new PotatoOS update is ready to install.")
+            self.progress.set_fraction(1)
+            self.progress.set_text("Update available")
+            self.install.set_sensitive(True)
+        else:
+            self.status.set_text("You're up to date. Your PotatoOS installation has the latest release.")
+            self.progress.set_fraction(1)
+            self.progress.set_text("System up to date")
+            self.install.set_sensitive(False)
+        return False
+
+    def install_now(self, *_):
+        if not self.release or self.installing:
+            return
+        tag = self.release.get("tag_name", "this update")
+        dialog = Gtk.MessageDialog(transient_for=self, flags=0, message_type=Gtk.MessageType.WARNING,
+                                   buttons=Gtk.ButtonsType.CANCEL, text="Install " + tag + "?")
+        dialog.format_secondary_text("Save your work first. PotatoOS will verify the download, back up replaced system files, and then apply the update. Administrator approval is required.")
+        dialog.add_button("Install update", Gtk.ResponseType.OK)
+        answer = dialog.run()
+        dialog.destroy()
+        if answer != Gtk.ResponseType.OK:
+            return
+        self.installing = True
+        self.install.set_sensitive(False)
+        self.check.set_sensitive(False)
+        self.status.set_text("The updater is running. Follow the administrator prompt.")
+        self.progress.set_fraction(0.15)
+        self.progress.set_text("Starting secure installer")
+        try:
+            subprocess.Popen(["pkexec", "/usr/local/sbin/potatoos-update", tag])
+        except Exception as error:
+            self.status.set_text("Could not start the updater: " + str(error))
+            self.installing = False
+            self.check.set_sensitive(True)
+            return
+        self.notes.set_text("The system updater is running with administrator approval. When it finishes, restart if prompted.")
+        self.progress.set_fraction(1)
+        self.progress.set_text("Installer launched")
+        self.installing = False
+        self.check.set_sensitive(True)
+
+window = Window()
+window.connect("destroy", Gtk.main_quit)
+window.show_all()
+Gtk.main()
