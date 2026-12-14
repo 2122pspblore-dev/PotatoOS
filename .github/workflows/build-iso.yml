@@ -9,7 +9,7 @@ on:
       - "config/**"
       - "scripts/build-iso.sh"
       - ".github/workflows/build-iso.yml"
-  tags: ["v*"]
+    tags: ["v*"]
 
 permissions:
   contents: write
