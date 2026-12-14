@@ -23,3 +23,10 @@ BUG_REPORT_URL="https://github.com/2122pspblore-dev/PotatoOS/issues"
 OS
 printf 'PotatoOS\\n' > /etc/issue
 cp /etc/issue /etc/issue.net
+rm -f /etc/debian_version
+cat > /etc/lsb-release <<'LSB'
+DISTRIB_ID=PotatoOS
+DISTRIB_RELEASE=4
+DISTRIB_CODENAME=stable
+DISTRIB_DESCRIPTION=PotatoOS
+LSB
