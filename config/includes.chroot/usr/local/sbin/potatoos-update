@@ -49,6 +49,17 @@ def get_release(requested_tag=None):
 def run(command):
     return subprocess.run(command, check=False).returncode
 
+def run_retry(command, attempts=3):
+    last_code = 1
+    for attempt in range(attempts):
+        last_code = run(command)
+        if last_code == 0:
+            return 0
+        if attempt < attempts - 1:
+            import time
+            time.sleep(min(2 ** attempt, 8))
+    return last_code
+
 def main():
     if os.geteuid() != 0:
         print("Administrator approval is required.", file=sys.stderr)
@@ -114,13 +125,13 @@ def main():
                 for path in obsolete:
                     if os.path.isfile(path):
                         os.remove(path)
-                if run(["apt-get", "update"]) != 0:
+                if run_retry(["apt-get", "update"]) != 0:
                     raise RuntimeError("Package index refresh failed.")
                 installed = subprocess.run(["dpkg-query", "-W", "-f=${db:Status-Status}", "kdeconnect"], capture_output=True, text=True)
                 if installed.returncode == 0 and installed.stdout.strip() == "installed":
-                    if run(["apt-get", "-y", "purge", "kdeconnect"]) != 0:
+                    if run_retry(["apt-get", "-y", "purge", "kdeconnect"]) != 0:
                         raise RuntimeError("The obsolete phone-link component could not be removed cleanly.")
-                if run(["apt-get", "-y", "full-upgrade"]) != 0:
+                if run_retry(["apt-get", "-y", "full-upgrade"]) != 0:
                     raise RuntimeError("System package updates failed.")
             except Exception:
                 for path in new_paths:
