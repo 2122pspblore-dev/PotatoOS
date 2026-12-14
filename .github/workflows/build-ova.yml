@@ -8,12 +8,15 @@ permissions:
 
 jobs:
   build:
-    name: Build Debian 13 VirtualBox machine
+    name: Build PotatoOS VirtualBox machine
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
       - name: Check out PotatoOS
         uses: actions/checkout@v4
+
+      - name: Stamp this build
+        run: printf '%s\\n' "$GITHUB_SHA" > config/includes.chroot/etc/potatoos-build
 
       - name: Install image build tools
         run: |
@@ -47,7 +50,7 @@ jobs:
       - name: Publish VirtualBox machine artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PotatoOS-v3-VirtualBox
+          name: PotatoOS-v4-VirtualBox
           path: dist/vbox/PotatoOS/
           if-no-files-found: error
           retention-days: 14
