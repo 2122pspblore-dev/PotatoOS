@@ -9,7 +9,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib
 
-API = "https://api.github.com/repos/2122pspblore-dev/PotatoOS/releases/latest"
+API = "https://api.github.com/repos/2122pspblore-dev/PotatoOS/releases?per_page=20"
 BUILD_FILE = "/etc/potatoos-build"
 
 class Window(Gtk.Window):
@@ -120,27 +120,40 @@ class Window(Gtk.Window):
         self.install.set_sensitive(False)
 
         def worker():
-            try:
-                request = urllib.request.Request(API, headers={"User-Agent": "PotatoOS-Update-Center", "Accept": "application/vnd.github+json"})
-                with urllib.request.urlopen(request, timeout=30) as response:
-                    release = json.loads(response.read())
-                assets = {asset.get("name") for asset in release.get("assets", [])}
-                complete = {"potatoos-update.tar.gz", "SHA256SUMS"}.issubset(assets)
-                tag = release.get("tag_name", "")
-                installed_tag = "potatoos-" + self.current_build
-                available = complete and tag != installed_tag
-                GLib.idle_add(self.checked, release, available, complete, None)
-            except Exception as error:
-                GLib.idle_add(self.checked, None, False, False, str(error))
+            last_error = None
+            for attempt in range(5):
+                try:
+                    request = urllib.request.Request(API, headers={"User-Agent": "PotatoOS-Update-Center/1.0", "Accept": "application/vnd.github+json"})
+                    with urllib.request.urlopen(request, timeout=30) as response:
+                        releases = json.loads(response.read())
+                    if not isinstance(releases, list):
+                        raise RuntimeError("The release service returned an unexpected response.")
+                    ready = [item for item in releases
+                             if not item.get("draft") and item.get("published_at")
+                             and {"potatoos-update.tar.gz", "SHA256SUMS"}.issubset(
+                                 {asset.get("name") for asset in item.get("assets", [])})]
+                    if ready:
+                        release = ready[0]
+                        tag = release.get("tag_name", "")
+                        installed_tag = "potatoos-" + self.current_build
+                        available = bool(tag) and tag != installed_tag
+                        GLib.idle_add(self.checked, release, available, True, None)
+                        return
+                    last_error = RuntimeError("No complete published PotatoOS update is available yet.")
+                except Exception as error:
+                    last_error = error
+                if attempt < 4:
+                    threading.Event().wait(min(2 ** attempt, 12))
+            GLib.idle_add(self.checked, None, False, False, str(last_error))
         threading.Thread(target=worker, daemon=True).start()
 
     def checked(self, release, available, complete, error):
         self.check.set_sensitive(True)
         if error:
-            self.status.set_text("Could not reach the update channel. Check your internet connection and try again.")
+            self.status.set_text("Could not reach a published update. PotatoOS retried the connection five times; check internet access or try again later.")
             self.latest.set_text("Latest build: unavailable")
             self.progress.set_text("Connection failed")
-            self.notes.set_text(error)
+            self.notes.set_text("Details: " + error)
             return False
         if not complete:
             self.status.set_text("The release channel responded, but its update package is incomplete.")
