@@ -29,7 +29,10 @@ jobs:
       - name: Check out PotatoOS
         uses: actions/checkout@v4
 
-      - name: Install Debian 13 live-build dependencies
+      - name: Stamp this build
+        run: printf '%s\\n' "$GITHUB_SHA" > config/includes.chroot/etc/potatoos-build
+
+      - name: Install installer build dependencies
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
@@ -92,6 +95,9 @@ jobs:
       - name: Check out PotatoOS
         uses: actions/checkout@v4
 
+      - name: Stamp this build
+        run: printf '%s\\n' "$GITHUB_SHA" > config/includes.chroot/etc/potatoos-build
+
       - name: Install image build tools
         run: |
           for attempt in 1 2 3 4 5; do
@@ -136,7 +142,7 @@ jobs:
       - name: Upload VirtualBox machine package
         uses: actions/upload-artifact@v4
         with:
-          name: PotatoOS-v3-VirtualBox
+          name: PotatoOS-v4-VirtualBox
           path: dist/vbox/PotatoOS/
           if-no-files-found: error
           retention-days: 14
@@ -150,6 +156,8 @@ jobs:
     steps:
       - name: Check out PotatoOS
         uses: actions/checkout@v4
+      - name: Stamp update bundle build
+        run: printf '%s\\n' "$GITHUB_SHA" > config/includes.chroot/etc/potatoos-build
       - name: Download installer image
         uses: actions/download-artifact@v4
         with:
