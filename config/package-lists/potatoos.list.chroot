@@ -57,13 +57,12 @@ git
 git-cola
 gh
 ca-certificates
-# Networking, Bluetooth, VPN, and phone sharing
+# Networking, Bluetooth, and VPN
 network-manager-openvpn-gnome
 network-manager-openvpn
 wireguard-tools
 bluez
 blueman
-kdeconnect
 # Firewall, app permissions, encryption, and malware scanning
 ufw
 gufw
