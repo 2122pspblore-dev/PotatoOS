@@ -12,7 +12,7 @@ APPS = [
     ("Doge AI", "Open the AI web app", "applications-internet", ["/usr/local/bin/doge-ai"]),
     ("Game Library", "Browse games with Lutris", "applications-games", ["lutris"]),
     ("Windows Setup", "Configure Wine compatibility", "wine", ["winecfg"]),
-    ("Software Store", "Find Debian and Flatpak apps", "org.gnome.Software", ["gnome-software"]),
+    ("Software Store", "Find apps and Flatpak software", "org.gnome.Software", ["gnome-software"]),
     ("Desktop Settings", "Change themes and displays", "preferences-desktop-theme", ["xfce4-settings-manager"]),
     ("Sound Mixer", "Adjust output and app volume", "audio-volume-high", ["pavucontrol"]),
     ("Live Monitor", "Explore processes with btop", "utilities-system-monitor", ["xfce4-terminal", "--hold", "--execute", "btop"]),
@@ -25,14 +25,13 @@ APPS = [
     ("Disk Health & Encryption", "Inspect drives and set up encryption", "drive-harddisk", ["gnome-disks"]),
     ("Network & DNS", "Manage Wi-Fi, Ethernet, VPN, and DNS", "network-workgroup", ["nm-connection-editor"]),
     ("Bluetooth", "Pair and manage Bluetooth devices", "bluetooth", ["blueman-manager"]),
-    ("Phone & File Share", "Pair a phone and send files nearby", "phone", ["kdeconnect-indicator"]),
     ("Git Client", "Browse repositories with Git Cola", "git", ["git-cola"]),
     ("GitHub Tools", "Use GitHub CLI from the terminal", "applications-development", ["xfce4-terminal", "--hold", "--execute", "gh"]),
     ("Code Editor", "Edit code with Geany", "applications-development", ["geany"]),
     ("Virtual Machines", "Create and manage virtual machines", "computer", ["virt-manager"]),
     ("Containers", "Inspect rootless Podman containers", "applications-system", ["xfce4-terminal", "--hold", "--execute", "podman", "ps", "--all"]),
     ("Developer Terminal", "Use Git, Python, Node.js, or Podman", "utilities-terminal", ["xfce4-terminal"]),
-    ("Security Updates", "Open Software to review updates", "system-software-update", ["gnome-software"]),
+    ("Update Center", "Check for verified remote PotatoOS updates", "system-software-update", ["/usr/local/bin/potato-update-center"]),
 ]
 
 class Hub(Gtk.Window):
@@ -66,7 +65,7 @@ class Hub(Gtk.Window):
         root.pack_start(heading, False, False, 0)
         memory = psutil.virtual_memory().total / (1024 ** 3)
         threads = psutil.cpu_count(logical=True) or 1
-        details = Gtk.Label(label="Debian 13 · Xfce · " + str(threads) + " CPU threads · " + format(memory, ".1f") + " GiB memory")
+        details = Gtk.Label(label="PotatoOS Desktop · " + str(threads) + " CPU threads · " + format(memory, ".1f") + " GiB memory")
         details.get_style_context().add_class("muted")
         details.set_xalign(0)
         root.pack_start(details, False, False, 0)
