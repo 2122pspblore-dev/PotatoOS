@@ -27,6 +27,7 @@ def main():
   if old:subprocess.run(["tar","-czf",backup+"/previous-files.tar.gz","-C","/",*old],check=True)
   for src,dst in entries:os.makedirs(os.path.dirname(dst),exist_ok=True);shutil.copy2(src,dst)
   p=subprocess.run(["apt-get","update"])
+  if p.returncode==0:p=subprocess.run(["apt-get","-y","purge","kdeconnect"])
   if p.returncode==0:p=subprocess.run(["apt-get","-y","full-upgrade"])
   if p.returncode:print("System files were updated, but package upgrades failed. Review the package manager before restarting.",file=sys.stderr);return p.returncode
   print("PotatoOS "+release["tag_name"]+" installed. Restart to finish.")
