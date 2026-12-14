@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+import json,urllib.request,subprocess,threading
+import gi
+gi.require_version("Gtk","3.0")
+from gi.repository import Gtk,GLib
+API="https://api.github.com/repos/2122pspblore-dev/PotatoOS/releases/latest"
+class Window(Gtk.Window):
+ def __init__(self):
+  super().__init__(title="PotatoOS Update Center");self.set_default_size(620,410);self.set_border_width(24);self.set_position(Gtk.WindowPosition.CENTER)
+  css=Gtk.CssProvider();css.load_from_data(b"window{background:#0b1020;color:#f3f6fb} label.brand{font-size:26px;font-weight:800;color:#c7ed54} label.muted{color:#aab5c8} button{padding:10px;border-radius:10px}")
+  Gtk.StyleContext.add_provider_for_screen(self.get_screen(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+  box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=17);self.add(box)
+  brand=Gtk.Label(label="P O T A T O O S");brand.get_style_context().add_class("brand");brand.set_xalign(0);box.pack_start(brand,False,False,0)
+  heading=Gtk.Label();heading.set_markup("<span size='xx-large' weight='bold'>Update Center</span>");heading.set_xalign(0);box.pack_start(heading,False,False,0)
+  self.status=Gtk.Label(label="Your system is ready to check for updates.");self.status.set_xalign(0);self.status.set_line_wrap(True);self.status.get_style_context().add_class("muted");box.pack_start(self.status,False,False,0)
+  self.channel=Gtk.Label(label="Release channel  ·  Stable");self.channel.set_xalign(0);self.channel.get_style_context().add_class("muted");box.pack_start(self.channel,False,False,0)
+  self.progress=Gtk.ProgressBar();box.pack_start(self.progress,False,False,0)
+  row=Gtk.Box(spacing=12);box.pack_start(row,False,False,0)
+  self.check=Gtk.Button(label="Check for updates");self.check.connect("clicked",self.check_now);row.pack_start(self.check,True,True,0)
+  self.install=Gtk.Button(label="Install update");self.install.set_sensitive(False);self.install.connect("clicked",self.install_now);row.pack_start(self.install,True,True,0)
+  note=Gtk.Label(label="Downloads are verified before installation. Replaced files are backed up in /var/backups/potatoos. Save your work before installing a system update.");note.set_line_wrap(True);note.set_xalign(0);note.get_style_context().add_class("muted");box.pack_end(note,False,False,0);self.release=None
+ def check_now(self,*_):
+  self.status.set_text("Checking the PotatoOS release channel…");self.check.set_sensitive(False)
+  def worker():
+   try:
+    req=urllib.request.Request(API,headers={"User-Agent":"PotatoOS-Update-Center"})
+    with urllib.request.urlopen(req,timeout=35) as r:data=json.loads(r.read())
+    ok={"potatoos-update.tar.gz","SHA256SUMS"}<={a["name"] for a in data.get("assets",[])}
+    self.release=data if ok else None
+    GLib.idle_add(self.checked,("Update available: "+data.get("tag_name","new release")) if ok else "No complete update is available yet.",ok)
+   except Exception as e:GLib.idle_add(self.checked,"Could not check for updates: "+str(e),False)
+  threading.Thread(target=worker,daemon=True).start()
+ def checked(self,message,ok):
+  self.status.set_text(message);self.install.set_sensitive(ok);self.check.set_sensitive(True);return False
+ def install_now(self,*_):
+  if not self.release:return
+  d=Gtk.MessageDialog(transient_for=self,flags=0,message_type=Gtk.MessageType.WARNING,buttons=Gtk.ButtonsType.CANCEL,text="Install "+self.release.get("tag_name","this update")+"?")
+  d.format_secondary_text("Save your work first. The verified update will modify system files and request administrator approval.");d.add_button("Install update",Gtk.ResponseType.OK);answer=d.run();d.destroy()
+  if answer!=Gtk.ResponseType.OK:return
+  self.install.set_sensitive(False);self.check.set_sensitive(False);self.status.set_text("Launching the privileged updater…")
+  subprocess.Popen(["pkexec","/usr/local/sbin/potatoos-update"])
+  self.status.set_text("Updater launched. Follow the administrator prompt and updater output.")
+  self.check.set_sensitive(True)
+w=Window();w.connect("destroy",Gtk.main_quit);w.show_all();Gtk.main()
