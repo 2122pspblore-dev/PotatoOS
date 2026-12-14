@@ -6,6 +6,7 @@ launchers="
 potato-hub.desktop
 potato-browser.desktop
 potato-optimizer.desktop
+potato-update-center.desktop
 doge-ai.desktop
 potato-customize.desktop
 potato-notes.desktop
@@ -19,7 +20,6 @@ libreoffice-calc.desktop
 libreoffice-impress.desktop
 potato-firewall.desktop
 potato-network.desktop
-potato-connect.desktop
 potato-developer.desktop
 potato-machines.desktop
 potato-antivirus.desktop
@@ -29,7 +29,6 @@ org.gnome.DiskUtility.desktop
 geany.desktop
 git-cola.desktop
 virt-manager.desktop
-kdeconnect.desktop
 blueman-manager.desktop
 "
 for launcher in $launchers; do
