@@ -1,39 +1,113 @@
 #!/usr/bin/env python3
-import glob,hashlib,json,os,shutil,subprocess,sys,tarfile,tempfile,urllib.request
-API="https://api.github.com/repos/2122pspblore-dev/PotatoOS/releases/latest"
+import glob
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+
+API = "https://api.github.com/repos/2122pspblore-dev/PotatoOS/releases/latest"
 def get(url):
- r=urllib.request.Request(url,headers={"User-Agent":"PotatoOS-Updater","Accept":"application/vnd.github+json"})
- with urllib.request.urlopen(r,timeout=60) as f:return f.read()
+    request = urllib.request.Request(url, headers={"User-Agent": "PotatoOS-Updater", "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(request, timeout=90) as response:
+        return response.read()
+
+def run(command):
+    return subprocess.run(command, check=False).returncode
+
 def main():
- if os.geteuid()!=0: print("Administrator approval is required.",file=sys.stderr);return 2
- release=json.loads(get(API)); assets={a["name"]:a["browser_download_url"] for a in release.get("assets",[])}
- if not {"potatoos-update.tar.gz","SHA256SUMS"}<=assets.keys(): print("No complete update bundle is published.",file=sys.stderr);return 3
- with tempfile.TemporaryDirectory(prefix="potatoos-update-") as tmp:
-  for name in ("potatoos-update.tar.gz","SHA256SUMS"):open(os.path.join(tmp,name),"wb").write(get(assets[name]))
-  archive=os.path.join(tmp,"potatoos-update.tar.gz"); expected=None
-  for line in open(os.path.join(tmp,"SHA256SUMS")):
-   p=line.split()
-   if len(p)==2 and p[-1].lstrip("*")=="potatoos-update.tar.gz":expected=p[0]
-  if not expected or hashlib.sha256(open(archive,"rb").read()).hexdigest()!=expected: print("Checksum verification failed; no files changed.",file=sys.stderr);return 4
-  root=os.path.join(tmp,"root");os.makedirs(root)
-  with tarfile.open(archive,"r:gz") as t:t.extractall(root,filter="data")
-  entries=[]
-  for base,_,files in os.walk(root):
-   for n in files:
-    src=os.path.join(base,n);dst="/"+os.path.relpath(src,root);entries.append((src,dst))
-  if not entries: print("The update bundle is empty.",file=sys.stderr);return 5
-  backup="/var/backups/potatoos/"+release["tag_name"];os.makedirs(backup,exist_ok=True)
-  obsolete=["/usr/share/applications/potato-connect.desktop","/etc/skel/Desktop/potato-connect.desktop","/etc/skel/Desktop/kdeconnect.desktop"]
-  obsolete += glob.glob("/home/*/Desktop/potato-connect.desktop") + glob.glob("/home/*/Desktop/kdeconnect.desktop")
-  old=[d.lstrip("/") for _,d in entries if os.path.isfile(d)] + [d.lstrip("/") for d in obsolete if os.path.isfile(d)]
-  if old:subprocess.run(["tar","-czf",backup+"/previous-files.tar.gz","-C","/",*sorted(set(old))],check=True)
-  for src,dst in entries:os.makedirs(os.path.dirname(dst),exist_ok=True);shutil.copy2(src,dst)
-  for path in obsolete:
-   if os.path.isfile(path):os.remove(path)
-  p=subprocess.run(["apt-get","update"])
-  if p.returncode==0:p=subprocess.run(["apt-get","-y","purge","kdeconnect"])
-  if p.returncode==0:p=subprocess.run(["apt-get","-y","full-upgrade"])
-  if p.returncode:print("System files were updated, but package upgrades failed. Review the package manager before restarting.",file=sys.stderr);return p.returncode
-  print("PotatoOS "+release["tag_name"]+" installed. Restart to finish.")
-  return 0
-if __name__=="__main__":sys.exit(main())
+    if os.geteuid() != 0:
+        print("Administrator approval is required.", file=sys.stderr)
+        return 2
+    log_path = "/var/log/potatoos-updater.log"
+    os.makedirs("/var/log", exist_ok=True)
+    with open(log_path, "a", encoding="utf-8") as log:
+        log.write("\n--- PotatoOS update started ---\n")
+    try:
+        release = json.loads(get(API))
+        requested_tag = sys.argv[1] if len(sys.argv) > 1 else release.get("tag_name")
+        if requested_tag != release.get("tag_name"):
+            raise RuntimeError("The selected release is no longer the latest stable release. Check for updates again.")
+        assets = {asset["name"]: asset["browser_download_url"] for asset in release.get("assets", [])}
+        if not {"potatoos-update.tar.gz", "SHA256SUMS"} <= assets.keys():
+            raise RuntimeError("No complete update bundle is published.")
+        with tempfile.TemporaryDirectory(prefix="potatoos-update-") as temp:
+            for name in ("potatoos-update.tar.gz", "SHA256SUMS"):
+                with open(os.path.join(temp, name), "wb") as output:
+                    output.write(get(assets[name]))
+            archive = os.path.join(temp, "potatoos-update.tar.gz")
+            expected = None
+            with open(os.path.join(temp, "SHA256SUMS"), encoding="utf-8") as sums:
+                for line in sums:
+                    fields = line.split()
+                    if len(fields) == 2 and fields[-1].lstrip("*") == "potatoos-update.tar.gz":
+                        expected = fields[0].lower()
+            digest = hashlib.sha256(open(archive, "rb").read()).hexdigest()
+            if not expected or digest != expected:
+                raise RuntimeError("Checksum verification failed. No system files were changed.")
+            root = os.path.join(temp, "root")
+            os.makedirs(root)
+            with tarfile.open(archive, "r:gz") as bundle:
+                members = bundle.getmembers()
+                for member in members:
+                    if member.isdev() or member.issym() or member.islnk() or member.isfifo():
+                        raise RuntimeError("The update bundle contains an unsupported file type.")
+                    if os.path.isabs(member.name) or ".." in member.name.split("/"):
+                        raise RuntimeError("The update bundle contains an unsafe path.")
+                bundle.extractall(root, members=members, filter="data")
+            entries = []
+            for base, dirs, files in os.walk(root):
+                for name in files:
+                    source = os.path.join(base, name)
+                    destination = "/" + os.path.relpath(source, root)
+                    entries.append((source, destination))
+            if not entries:
+                raise RuntimeError("The update bundle is empty.")
+            backup = "/var/backups/potatoos/" + release["tag_name"]
+            os.makedirs(backup, exist_ok=True)
+            obsolete = ["/usr/share/applications/potato-connect.desktop",
+                        "/etc/skel/Desktop/potato-connect.desktop",
+                        "/etc/skel/Desktop/kdeconnect.desktop"]
+            obsolete += glob.glob("/home/*/Desktop/potato-connect.desktop")
+            obsolete += glob.glob("/home/*/Desktop/kdeconnect.desktop")
+            old_paths = sorted(set([dest for _, dest in entries if os.path.isfile(dest)] +
+                                   [path for path in obsolete if os.path.isfile(path)]))
+            new_paths = [dest for _, dest in entries if not os.path.exists(dest)]
+            if old_paths:
+                subprocess.run(["tar", "-czf", backup + "/previous-files.tar.gz", "-C", "/", *[p.lstrip("/") for p in old_paths]], check=True)
+            try:
+                for source, destination in entries:
+                    os.makedirs(os.path.dirname(destination), exist_ok=True)
+                    shutil.copy2(source, destination)
+                for path in obsolete:
+                    if os.path.isfile(path):
+                        os.remove(path)
+                if run(["apt-get", "update"]) != 0:
+                    raise RuntimeError("Package index refresh failed.")
+                if run(["apt-get", "-y", "purge", "kdeconnect"]) != 0:
+                    raise RuntimeError("The obsolete phone-link component could not be removed cleanly.")
+                if run(["apt-get", "-y", "full-upgrade"]) != 0:
+                    raise RuntimeError("System package updates failed.")
+            except Exception:
+                for path in new_paths:
+                    if os.path.isfile(path):
+                        os.remove(path)
+                if old_paths and os.path.exists(backup + "/previous-files.tar.gz"):
+                    subprocess.run(["tar", "-xzf", backup + "/previous-files.tar.gz", "-C", "/"], check=False)
+                raise
+        with open(log_path, "a", encoding="utf-8") as log:
+            log.write("Installed " + release["tag_name"] + " successfully.\n")
+        print("PotatoOS " + release["tag_name"] + " installed. Restart to finish.")
+        return 0
+    except Exception as error:
+        with open(log_path, "a", encoding="utf-8") as log:
+            log.write("Update failed: " + str(error) + "\n")
+        print("Update failed: " + str(error), file=sys.stderr)
+        return 1
+
+if __name__ == "__main__":
+    sys.exit(main())
