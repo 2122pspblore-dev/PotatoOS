@@ -1,4 +1,5 @@
 name: Build PotatoOS ISO
+# PotatoOS 4: verified remote update bundles and resilient ISO builds
 
 on:
   workflow_dispatch:
