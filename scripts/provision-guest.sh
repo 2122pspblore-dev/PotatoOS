@@ -38,6 +38,9 @@ if apt-cache show virtualbox-guest-x11 >/dev/null 2>&1; then
 fi
 
 cp -a /root/rootfs/. /
+rm -f /etc/debian_version
+printf 'PotatoOS\\n' > /etc/issue
+cp /etc/issue /etc/issue.net
 chmod 0755 /usr/local/bin/potato-browser /usr/local/bin/potato-optimizer /usr/local/bin/doge-ai
 chmod 0755 /usr/local/bin/potato-hub /usr/local/bin/potato-privacy /usr/local/bin/potato-update-center /usr/local/sbin/potatoos-update
 chmod 0755 /usr/local/sbin/potatoos-firewall-setup
