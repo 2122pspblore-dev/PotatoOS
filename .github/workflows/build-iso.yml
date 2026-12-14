@@ -140,7 +140,7 @@ jobs:
 
   release:
     name: Publish remote update release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-24.04
     steps:
@@ -159,6 +159,10 @@ jobs:
       - name: Publish release assets
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: potatoos-${{ github.sha }}
+          name: PotatoOS Stable ${{ github.sha }}
+          make_latest: true
+          overwrite_files: true
           files: |
             release-assets/PotatoOS-amd64.iso
             release-assets/potatoos-update.tar.gz
