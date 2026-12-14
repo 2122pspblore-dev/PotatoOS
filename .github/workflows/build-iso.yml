@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Stamp this build
-        run: printf '%s\\n' "$GITHUB_SHA" > config/includes.chroot/etc/potatoos-build
+        run: printf '%s\n' "$GITHUB_SHA" > config/includes.chroot/etc/potatoos-build
 
       - name: Install installer build dependencies
         env:
@@ -96,7 +96,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Stamp this build
-        run: printf '%s\\n' "$GITHUB_SHA" > config/includes.chroot/etc/potatoos-build
+        run: printf '%s\n' "$GITHUB_SHA" > config/includes.chroot/etc/potatoos-build
 
       - name: Install image build tools
         run: |
@@ -157,7 +157,7 @@ jobs:
       - name: Check out PotatoOS
         uses: actions/checkout@v4
       - name: Stamp update bundle build
-        run: printf '%s\\n' "$GITHUB_SHA" > config/includes.chroot/etc/potatoos-build
+        run: printf '%s\n' "$GITHUB_SHA" > config/includes.chroot/etc/potatoos-build
       - name: Download installer image
         uses: actions/download-artifact@v4
         with:
