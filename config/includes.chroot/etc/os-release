@@ -1,0 +1,8 @@
+NAME="PotatoOS"
+PRETTY_NAME="PotatoOS"
+ID=potatoos
+VERSION="4"
+VERSION_ID="4"
+HOME_URL="https://github.com/2122pspblore-dev/PotatoOS"
+SUPPORT_URL="https://github.com/2122pspblore-dev/PotatoOS/issues"
+BUG_REPORT_URL="https://github.com/2122pspblore-dev/PotatoOS/issues"
