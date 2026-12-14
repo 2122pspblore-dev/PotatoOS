@@ -88,8 +88,10 @@ def main():
                         os.remove(path)
                 if run(["apt-get", "update"]) != 0:
                     raise RuntimeError("Package index refresh failed.")
-                if run(["apt-get", "-y", "purge", "kdeconnect"]) != 0:
-                    raise RuntimeError("The obsolete phone-link component could not be removed cleanly.")
+                installed = subprocess.run(["dpkg-query", "-W", "-f=${db:Status-Status}", "kdeconnect"], capture_output=True, text=True)
+                if installed.returncode == 0 and installed.stdout.strip() == "installed":
+                    if run(["apt-get", "-y", "purge", "kdeconnect"]) != 0:
+                        raise RuntimeError("The obsolete phone-link component could not be removed cleanly.")
                 if run(["apt-get", "-y", "full-upgrade"]) != 0:
                     raise RuntimeError("System package updates failed.")
             except Exception:
