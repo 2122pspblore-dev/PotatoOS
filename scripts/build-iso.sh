@@ -13,6 +13,8 @@ chmod +x auto/config \
   config/includes.chroot/usr/local/bin/potato-hub \
   config/includes.chroot/usr/local/bin/potato-privacy \
   config/includes.chroot/usr/local/bin/potatoos-desktop-branding \
+  config/includes.chroot/usr/local/bin/potato-update-center \
+  config/includes.chroot/usr/local/sbin/potatoos-update \
   config/hooks/normal/*.hook.chroot
 mkdir -p build
 lb clean --purge || true
