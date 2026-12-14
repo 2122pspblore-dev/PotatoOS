@@ -39,7 +39,7 @@ fi
 
 cp -a /root/rootfs/. /
 chmod 0755 /usr/local/bin/potato-browser /usr/local/bin/potato-optimizer /usr/local/bin/doge-ai
-chmod 0755 /usr/local/bin/potato-hub /usr/local/bin/potato-privacy
+chmod 0755 /usr/local/bin/potato-hub /usr/local/bin/potato-privacy /usr/local/bin/potato-update-center /usr/local/sbin/potatoos-update
 chmod 0755 /usr/local/sbin/potatoos-firewall-setup
 systemctl enable lightdm NetworkManager power-profiles-daemon
 for unit in apparmor.service bluetooth.service libvirtd.service apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service; do
@@ -67,6 +67,7 @@ desktop_launchers="
 potato-hub.desktop
 potato-browser.desktop
 potato-optimizer.desktop
+potato-update-center.desktop
 doge-ai.desktop
 potato-customize.desktop
 potato-notes.desktop
@@ -80,7 +81,6 @@ libreoffice-calc.desktop
 libreoffice-impress.desktop
 potato-firewall.desktop
 potato-network.desktop
-potato-connect.desktop
 potato-developer.desktop
 potato-machines.desktop
 potato-antivirus.desktop
@@ -90,7 +90,6 @@ org.gnome.DiskUtility.desktop
 geany.desktop
 git-cola.desktop
 virt-manager.desktop
-kdeconnect.desktop
 blueman-manager.desktop
 "
 for launcher in $desktop_launchers; do
