@@ -46,6 +46,7 @@ python3-gi
 python3-gi-cairo
 python3-psutil
 gir1.2-gtk-3.0
+libglib2.0-bin
 power-profiles-daemon
 lm-sensors
 smartmontools
