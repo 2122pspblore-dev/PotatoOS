@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+desktop_dir="${XDG_DESKTOP_DIR:-$HOME/Desktop}"
+[ -d "$desktop_dir" ] || exit 0
+command -v gio >/dev/null 2>&1 || exit 0
+
+# Only trust desktop launchers that exactly match a system-installed launcher.
+# This avoids automatically trusting arbitrary .desktop files dropped on the desktop.
+for launcher in "$desktop_dir"/*.desktop; do
+    [ -f "$launcher" ] || continue
+    name=${launcher##*/}
+    system_launcher="/usr/share/applications/$name"
+    [ -f "$system_launcher" ] || continue
+    cmp -s "$launcher" "$system_launcher" || continue
+
+    chmod 0755 "$launcher"
+    gio set "$launcher" metadata::trusted true 2>/dev/null || true
+done
