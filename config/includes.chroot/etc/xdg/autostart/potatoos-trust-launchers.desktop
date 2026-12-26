@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=PotatoOS Launcher Trust
+Comment=Mark unchanged PotatoOS desktop shortcuts as trusted
+Exec=/usr/local/bin/potatoos-trust-launchers
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
