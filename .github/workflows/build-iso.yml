@@ -163,6 +163,13 @@ jobs:
         with:
           name: PotatoOS-amd64-ISO
           path: release-assets
+      - name: Split ISO into GitHub-release-sized parts
+        run: |
+          mkdir -p release-assets/iso-parts
+          split -b 1900M -d -a 3 release-assets/PotatoOS-amd64.iso release-assets/iso-parts/PotatoOS-amd64.iso.part-
+          cd release-assets
+          sha256sum PotatoOS-amd64.iso > ISO-SHA256SUM
+          sha256sum iso-parts/* > ISO-PARTS-SHA256SUMS
       - name: Package remote update bundle
         run: |
           tar -czf release-assets/potatoos-update.tar.gz -C config/includes.chroot .
@@ -176,6 +183,8 @@ jobs:
           make_latest: true
           overwrite_files: true
           files: |
-            release-assets/PotatoOS-amd64.iso
+            release-assets/iso-parts/*
+            release-assets/ISO-SHA256SUM
+            release-assets/ISO-PARTS-SHA256SUMS
             release-assets/potatoos-update.tar.gz
             release-assets/SHA256SUMS
